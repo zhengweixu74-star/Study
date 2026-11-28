@@ -62,7 +62,7 @@ WebSocket Close 帧 → TLS close_notify 告警 → TCP 四次挥手
 
 - WebSocket Close 帧是 WebSocket 协议的关闭消息，帧中带有关闭码，例如 1000 表示正常关闭，1001 表示一端正在离开。
 - `close_notify` 是 TLS 协议的告警消息，通知对方不再发送加密数据。
-- TCP 四次挥手中，双方各发送一次 FIN，各回复一次 ACK；ACK 是确认收到的报文。
+- TCP 四次挥手中，双方各发送一次 FIN，各回复一次 ACK；ACK 是确认收到的报文。四次挥手的状态变化和 TIME_WAIT，见[TCP 连接关闭](tcp-connection-close-and-time-wait.md)。
 
 **一次 HTTP 响应结束时，TCP 连接不一定关闭。** 服务端通过 SSE 返回一段流式回复，回复结束时 HTTP 响应结束。URLSession 把底层 TCP 连接留在连接池中，下一次向同一服务器发请求时直接复用这条连接，省去 TCP 握手和 TLS 握手。连接空闲超过超时时间后，URLSession 才关闭这条连接。
 
