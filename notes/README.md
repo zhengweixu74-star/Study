@@ -85,7 +85,7 @@
 | [HTTP/1.1、HTTP/2 与流式响应：chunked、SSE 与 WebSocket](network-and-storage/http-versions-and-streaming.md) | HTTP/1.1 的文本格式与单请求连接、HTTP/2 的二进制帧、stream、多路复用与头部压缩；Content-Length、分块传输编码、DATA 帧与 END_STREAM；SSE 的消息格式与消息边界、WebSocket 握手与双向通信；大模型回复的流式输出 |
 | [长连接：建立、心跳保活、断开检测与重连](network-and-storage/long-connection-lifecycle.md) | 长连接的建立与鉴权；心跳与 NAT 映射、探活与心跳间隔；关闭的发起方、服务端空闲超时、正常关闭顺序与 HTTP 连接复用；异常断开、RST 与写入超时；NWPathMonitor 等网络状态判断；指数退避与抖动、网络切换重连、消息序号补齐；WebSocket 心跳与重连示例 |
 | [TCP 连接关闭：四次挥手、TIME_WAIT 与 2MSL](network-and-storage/tcp-connection-close-and-time-wait.md) | 四次挥手的过程、状态与半关闭；MSL 与 2MSL、TIME_WAIT 重传最后一个 ACK 与让旧报文过期；连接控制块、各关闭状态的等待事件与持续时间、TIME_WAIT 堆积与端口耗尽、CLOSE_WAIT 堆积 |
-| [移动端远程推送：APNs、FCM 与厂商通道](network-and-storage/mobile-push-delivery.md) | 系统推送通道与 NAT、推送链路角色、device token 注册、服务端调用推送服务器、长连接与心跳；iOS 与 Android 的通知展示、通知消息与透传消息；点击后启动应用、PendingIntent 与 Activity；deeplink 路由与冷启动；两端差异汇总 |
+| [移动端远程推送：APNs、FCM 与厂商通道](network-and-storage/mobile-push-delivery.md) | 系统推送通道与 NAT、推送链路角色、device token 注册、服务端调用推送服务器、长连接与心跳；iOS 与 Android 的通知展示、通知消息与透传消息；点击后启动应用：iOS 冷启动与热启动的点击回调、PendingIntent 与 Activity；deeplink 路由与页面就绪前暂存 deeplink；两端差异汇总 |
 | [iOS 文件存储](network-and-storage/ios-file-storage.md) | Documents、Application Support、Caches 和 tmp 的用途、清理与备份规则 |
 | [iOS 数据持久化](network-and-storage/ios-data-persistence.md) | UserDefaults、文件、Keychain、SQLite、Core Data 与 SwiftData；数据库事务、ACID 与崩溃恢复；SQLite 建表约束、参数绑定、WAL 并发和数据库迁移 |
 | [数据库索引与 B+ 树](network-and-storage/database-index-and-btree.md) | 索引与全表扫描、B+ 树与 B 树、InnoDB 与自适应哈希索引、聚簇索引与回表、覆盖索引、联合索引与最左前缀、索引下推、索引失效、查询计划与深分页 |

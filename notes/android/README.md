@@ -8,7 +8,7 @@
 | [Android 工程结构、依赖库与安装包](project-structure-and-build.md) | 工程目录与 iOS 对照、API level 与 minSdk、AndroidX 与 Jetpack、构建变体、APK 内容、AAB、R8 压缩与混淆 |
 | [Android 资源与 R 类](resources-and-r-class.md) | 资源 ID 与命名规则、XML 与代码引用、findViewById 的查找范围、资源限定符、多语言、多模块中的 R 类 |
 | [Android 应用组件、Context 与权限](app-components-and-context.md) | 四种应用组件、后台的两种含义、Service 的线程与启动方式、进程优先级与后台限制、前台 Service 与常驻通知、前台 Service 类型、WorkManager、BroadcastReceiver、ContentProvider、Context 与 Application、普通权限与运行时权限 |
-| [Activity、Fragment 与页面组织](activity-fragment-and-navigation.md) | Activity 与 Fragment 的职责、宿主和窗口、Activity 与 Window、DecorView 的持有关系、窗口的显示／输入／窗口规则、页面组合、创建 Fragment 并放进 Activity、清单声明、启动流程、显式与隐式 Intent、页面参数与 Parcelable、任务栈与启动模式、外部入口打开内页后的返回目标、页面用 Activity 还是 Fragment、UIViewController 对照 |
+| [Activity、Fragment 与页面组织](activity-fragment-and-navigation.md) | Activity 与 Fragment 的职责、宿主和窗口、Activity 与 Window、DecorView 的持有关系、窗口的显示／输入／窗口规则、页面组合、创建 Fragment 并放进 Activity、清单声明、启动流程、显式与隐式 Intent、页面参数与 Parcelable、任务栈与启动模式、启动 flag、复用实例时用 onNewIntent 接收新 Intent、外部入口打开内页后的返回目标、页面用 Activity 还是 Fragment、UIViewController 对照 |
 | [Android 页面生命周期与状态保存](activity-lifecycle-and-state.md) | Activity 的基本回调、配置变化与重建、Jetpack ViewModel、进程结束后的状态恢复、SavedStateHandle、Fragment 实例与视图的生命周期、Fragment 中协程使用 viewLifecycleOwner.lifecycleScope |
 | [Android 主线程、Handler 与 ANR](main-thread-and-handler.md) | 主线程规则、Looper、MessageQueue 与 Handler、用 Handler 回到主线程、Dispatchers.Main 与 Dispatchers.Main.immediate、消息队列为空时的休眠、ANR 与阈值 |
 | [ViewModel 状态暴露与页面收集：StateFlow 与 repeatOnLifecycle](stateflow-and-lifecycle-collection.md) | StateFlow 与 MutableStateFlow、私有可变与公开只读状态、viewModelScope 与 Dispatchers.IO、lifecycleScope 与 repeatOnLifecycle、页面不可见时停止收集、LiveData 与 StateFlow |

@@ -191,6 +191,49 @@ Task 的行为类似 `UINavigationController` 的导航栈。区别是 Task 由�
 
 例如栈中依次是首页、列表页、详情页，首页的启动模式是 `singleTask`。在详情页启动首页时，系统结束详情页和列表页，栈中只剩首页，首页的 `onNewIntent()` 收到新的 Intent。
 
+每次启动时，系统只查看本次 Intent 目标 Activity 的启动模式。例如通知的 PendingIntent 指向 `MainActivity`，点击通知时系统查看 `MainActivity` 的启动模式；`MainActivity` 随后调用 `startActivity()` 打开 `DetailActivity` 时，系统再查看 `DetailActivity` 的启动模式。
+
+启动方式也可以不写在清单中，而是在 Intent 上添加 flag。flag 只对这一次启动生效：
+
+- `FLAG_ACTIVITY_SINGLE_TOP`：效果与 `singleTop` 相同。
+- `FLAG_ACTIVITY_CLEAR_TOP`：目标 Activity 已在栈中时，系统结束这个实例上方的所有 Activity。与 `FLAG_ACTIVITY_SINGLE_TOP` 一起使用时，系统复用这个实例并调用 `onNewIntent()`。
+
+### 复用实例时接收新的 Intent
+
+系统复用实例时，页面内容不会自动更新。系统只调用 `onNewIntent()` 并传入新的 Intent，Activity 要自己读取新 Intent 中的参数并刷新页面。`onNewIntent()` 在 `onResume()` 之前调用。
+
+例如 Task 是 `[MainActivity, DetailActivity(帖子100)]`，`DetailActivity` 的启动模式是 `singleTop`。用户点击一条打开帖子 123 的通知，系统复用栈顶的 `DetailActivity`。`DetailActivity` 不处理 `onNewIntent()` 时，页面继续显示帖子 100。
+
+Activity 新建时在 `onCreate()` 中读取参数，复用时在 `onNewIntent()` 中读取参数，两处交给同一个方法：
+
+```kotlin
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        if (savedInstanceState == null) {
+            handleDeeplink(intent)        // 新建实例：处理启动它的 Intent
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)                 // 把记录的 Intent 换成新的
+        handleDeeplink(intent)            // 复用实例：处理新传入的 Intent
+    }
+
+    private fun handleDeeplink(intent: Intent) {
+        val link = intent.getStringExtra("deeplink") ?: return
+        Router.open(this, link)
+    }
+}
+```
+
+- `savedInstanceState == null` 表示首次创建。屏幕旋转等配置变化导致 Activity 重建时，系统再次调用 `onCreate()`，传入的 Intent 还是原来那个，但 `savedInstanceState` 不为 null，所以不会重复跳转。配置变化与重建见[Activity 重建与 UIKit 旋转的区别](activity-lifecycle-and-state.md#activity-重建与-uikit-旋转的区别)。
+- `getIntent()` 返回启动当前 Activity 的 Intent，Kotlin 中写作属性 `intent`。系统调用 `onNewIntent()` 时不会替换这个记录。调用 `setIntent(intent)` 后，之后读取 `getIntent()` 的代码才能拿到新 Intent。
+- `Router.open` 表示应用自己的路由跳转方法。
+
 ## 从外部入口打开内页后的返回目标
 
 内页指首页之外的页面，例如帖子详情页。用户点击通知直接打开内页后，按返回键回到哪里，取决于内页下方的 Task 中有没有其他 Activity。栈空时，系统回到桌面；应用进程通常仍留在后台，用户看到的效果是离开了应用。
@@ -214,6 +257,8 @@ Task 的行为类似 `UINavigationController` 的导航栈。区别是 Task 由�
    点击后 Task 是 `[MainActivity, DetailActivity]`。系统先只创建栈顶的 DetailActivity，用户按返回键时才创建 MainActivity。
 
 2. **通知先打开首页，再由首页启动内页。** MainActivity 收到通知携带的参数后调用 `startActivity()` 打开 DetailActivity，Task 同样是 `[MainActivity, DetailActivity]`。
+
+   MainActivity 的启动模式是 `singleTask` 时，应用在后台的情况也能处理。例如 Task 是 `[MainActivity, DetailActivity(帖子100)]`，用户点击打开帖子 123 的通知：系统结束帖子 100 的 DetailActivity，调用 `MainActivity.onNewIntent()`；MainActivity 再打开帖子 123，Task 变为 `[MainActivity, DetailActivity(帖子123)]`。所有通知都经过 MainActivity，登录检查和路由解析只需写在 MainActivity 一处。
 
 3. **内页在返回时自行判断。** `isTaskRoot` 表示当前 Activity 是否位于 Task 最底部：
 

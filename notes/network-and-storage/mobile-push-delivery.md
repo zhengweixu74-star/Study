@@ -16,6 +16,7 @@
   - [iOS 的点击回调](#ios-的点击回调)
   - [Android 的 PendingIntent 与 Activity](#android-的-pendingintent-与-activity)
 - [打开目标页面：deeplink 与路由](#打开目标页面deeplink-与路由)
+  - [页面就绪前暂存 deeplink](#页面就绪前暂存-deeplink)
 - [iOS 与 Android 的差异汇总](#ios-与-android-的差异汇总)
 
 ## 系统推送通道的作用
@@ -97,10 +98,46 @@ FCM 的通知消息在应用位于前台时由应用处理：FCM 调用应用的
 
 ### iOS 的点击回调
 
-用户点击通知后，按以下顺序执行：
+用户点击通知后，系统调用 `UNUserNotificationCenter` 代理对象的 `userNotificationCenter(_:didReceive:withCompletionHandler:)`，通过参数 `response.notification.request.content.userInfo` 把 payload 交给应用。
 
-1. 系统启动应用；应用已在后台时，系统把应用切回前台。
-2. 系统调用 `userNotificationCenter(_:didReceive:withCompletionHandler:)`，通过参数 `response.notification.request.content.userInfo` 把 payload 交给应用。
+- `UNUserNotificationCenter` 是系统的通知中心对象，通过 `UNUserNotificationCenter.current()` 获取。
+- 代理对象是应用交给 `UNUserNotificationCenter` 的对象，必须遵循 `UNUserNotificationCenterDelegate` 协议。通知事件发生时，`UNUserNotificationCenter` 调用代理对象的方法。
+
+点击前应用进程是否存在，决定了调用 `didReceive` 之前的步骤：
+
+- **冷启动**：应用进程不存在。系统先创建进程，调用 `application(_:didFinishLaunchingWithOptions:)`；这个方法返回后，系统再调用 `didReceive`。
+- **热启动**：应用进程在后台。系统把应用切回前台，直接调用 `didReceive`，不调用 `didFinishLaunchingWithOptions`。
+
+应用在 `didFinishLaunchingWithOptions` 返回之前设置代理对象，冷启动时才能收到 `didReceive`：
+
+```swift
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    UNUserNotificationCenter.current().delegate = self
+    return true
+}
+
+func userNotificationCenter(_ center: UNUserNotificationCenter,
+                            didReceive response: UNNotificationResponse,
+                            withCompletionHandler completionHandler: @escaping () -> Void) {
+    let userInfo = response.notification.request.content.userInfo
+    if let link = userInfo["deeplink"] as? String {
+        DispatchQueue.main.async {
+            PendingLinkHandler.shared.handle(link)
+        }
+    }
+    completionHandler()   // 告诉系统这次点击已经处理完
+}
+```
+
+`PendingLinkHandler` 负责决定立即跳转还是暂存链接，见下文[页面就绪前暂存 deeplink](#页面就绪前暂存-deeplink)。
+
+冷启动时，同一次点击还出现在两个位置：
+
+- `launchOptions[.remoteNotification]` 中带有这条通知的 payload。
+- 使用 SceneDelegate 管理窗口的应用，`scene(_:willConnectTo:options:)` 的 `connectionOptions.notificationResponse` 中也有这次点击。SceneDelegate 是 iOS 13 引入的窗口生命周期管理方式。
+
+应用只在 `didReceive` 一处处理点击，同一次点击才只跳转一次。
 
 ### Android 的 PendingIntent 与 Activity
 
@@ -117,6 +154,8 @@ Android 点击通知的流程涉及四个概念：
 2. 系统执行其中的 Intent。应用进程不存在时，系统先创建应用进程。
 3. 系统启动 Intent 指定的 Activity，并把 Intent 中的参数交给这个 Activity。参数来自 payload。
 
+Intent 指定的目标类决定系统启动哪个 Activity。系统按这个目标 Activity 的启动模式，决定新建实例还是复用已有实例：新建时调用 `onCreate()`，复用时调用 `onNewIntent()`。两个回调都要读取 Intent 中的参数，写法见[复用实例时接收新的 Intent](../android/activity-fragment-and-navigation.md#复用实例时接收新的-intent)。
+
 厂商通道的通知在推送请求或厂商后台中配置点击动作，常见三种：打开应用首页、打开指定 Activity、打开一个 deeplink。
 
 ## 打开目标页面：deeplink 与路由
@@ -127,7 +166,60 @@ iOS 和 Android 打开目标页面的方式相同，都由应用自己完成：
 2. 应用把 deeplink 交给路由模块。路由模块事先登记“路径 → 页面”的对应关系，例如 `post/detail` 对应帖子详情页。
 3. 路由模块解析出路径和参数，创建帖子详情页，并传入 `post_id=123`。
 
-冷启动是指应用进程原本不存在，点击通知后从零启动。冷启动时登录状态、网络模块等可能还没初始化完成，立即跳转可能失败。应用通常先保存 deeplink，等首页和基础服务初始化完成后，再把 deeplink 交给路由模块。
+### 页面就绪前暂存 deeplink
+
+冷启动是指应用进程原本不存在，点击通知后从零启动。冷启动时，点击回调可能早于首页显示，登录状态和路由模块也可能还没初始化。这时立即跳转，可能失败，也可能被随后显示的首页盖住。
+
+应用用一个对象记录两项状态：首页是否就绪，以及首页就绪前收到的 deeplink。
+
+```swift
+final class PendingLinkHandler {
+    static let shared = PendingLinkHandler()
+
+    private var isReady = false        // 首页是否已经可以执行跳转
+    private var pendingLink: String?   // 首页就绪前收到的 deeplink
+
+    // 点击通知时调用
+    func handle(_ link: String) {
+        if isReady {
+            Router.open(link)
+        } else {
+            pendingLink = link
+        }
+    }
+
+    // 首页就绪时调用
+    func markReady() {
+        isReady = true
+        guard let link = pendingLink else { return }
+        pendingLink = nil
+        Router.open(link)
+    }
+}
+
+final class HomeViewController: UIViewController {
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        PendingLinkHandler.shared.markReady()
+    }
+}
+```
+
+- `static let shared` 是单例写法：整个应用只有一个 `PendingLinkHandler` 对象，点击回调和首页拿到的是同一个对象。
+- `viewDidAppear` 是 UIKit 在视图控制器的界面显示到屏幕上之后调用的方法。
+- `Router.open` 表示应用自己的路由跳转方法。
+- `handle` 和 `markReady` 都在主线程调用，两个方法依次执行，不会同时修改 `isReady` 和 `pendingLink`。
+
+以 `deeplink = "app://post/123?comment_id=456"` 为例：
+
+| 点击时的状态 | 执行过程 | 结果 |
+| --- | --- | --- |
+| 冷启动 | `handle` 发现 `isReady` 为 `false`，把链接存入 `pendingLink`；首页显示后，`markReady` 取出链接并跳转 | 首页出现后跳到帖子 123 |
+| 热启动 | `isReady` 已经为 `true`，`handle` 直接跳转 | 立即跳到帖子 123 |
+
+`markReady` 先清空 `pendingLink`，再跳转。用户从详情页返回首页时，系统会再次调用首页的 `viewDidAppear`。这时 `pendingLink` 已经是 `nil`，`guard` 直接返回，同一个链接只跳转一次。
+
+“首页就绪”的条件按应用流程确定。打开目标页面需要登录时，在首页显示且登录完成后调用 `markReady`。首页之前还有开屏页或隐私协议弹窗时，在这些页面关闭后调用 `markReady`。
 
 ## iOS 与 Android 的差异汇总
 
@@ -138,5 +230,5 @@ iOS 和 Android 打开目标页面的方式相同，都由应用自己完成：
 | 设备上的长连接 | 系统进程 `apsd` 统一维护 | Google Play 服务或厂商推送服务统一维护 |
 | 进程被结束后展示 | 系统展示 | 通知消息由系统展示；透传消息一般需要应用进程运行 |
 | 应用在前台时 | 调用 `willPresent`，由应用决定是否展示 | FCM 通知消息调用 `onMessageReceived`，由应用自己展示 |
-| 点击后启动应用 | 系统启动应用，调用 `didReceive` 并传入 payload | 系统执行 PendingIntent，启动 Manifest 中声明的 Activity |
+| 点击后启动应用 | 冷启动和热启动都调用 `didReceive` 并传入 payload | 系统执行 PendingIntent；目标 Activity 新建时调用 `onCreate()`，复用时调用 `onNewIntent()` |
 | 打开目标页面 | 两端相同：解析 payload 中的 deeplink，交给路由模块跳转 | 同左 |
