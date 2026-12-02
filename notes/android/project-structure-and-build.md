@@ -52,7 +52,23 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 
 ## AndroidX、Jetpack 与兼容库
 
-AndroidX 是 Google 发布的一组 Android 扩展库，包名以 `androidx` 开头。AndroidX 库随 App 一起打包进安装包，所以同一份库代码可以运行在不同版本的系统上。
+AndroidX 是 Google 发布的一组 Android 扩展库，包名以 `androidx` 开头。AndroidX 库随 App 一起打包进安装包，所以同一份库代码可以运行在不同版本的系统上。AndroidX 出现之前的官方扩展库叫 Support Library，包名以 `android.support` 开头，已停止更新。
+
+AndroidX 库不内置在系统中，App 在 `build.gradle.kts` 中声明依赖，Gradle 下载后打包：
+
+```kotlin
+dependencies {
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.0")
+}
+```
+
+这一行涉及三个概念：
+
+- 库：可复用的一组类和函数，项目引入后直接调用。例如 ViewModel 库。
+- 包（命名空间）：Java／Kotlin 用来给类分组、避免重名的名称前缀。ViewModel 类的完整名称是 `androidx.lifecycle.ViewModel`，`androidx.lifecycle` 是包名。
+- 依赖（分发单位）：把库连同版本号和依赖说明打包发布到仓库的文件，用“组:名称:版本”定位。上例中 Gradle 从 Maven 仓库下载 `lifecycle-viewmodel-ktx` 的 2.8.0 版本。
+
+iOS 中，Swift Package、Pod 相当于分发单位，一个 Swift Package 可以包含多个库；Swift 没有 Java 式的包命名空间，类型以模块名区分，例如 `UIKit.UIView`。
 
 兼容库是 AndroidX 中让新功能在旧系统上也能使用的库。例如 `AppCompatActivity` 是 `androidx.appcompat` 库提供的 Activity 子类：App 继承 `AppCompatActivity` 后，新版本系统的界面特性在旧版本系统上也能表现一致。
 

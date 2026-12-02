@@ -2,14 +2,14 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 70 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 71 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
 | [语言与运行时](#语言与运行时) | 11 |
-| [iOS 界面、事件与调度](#ios-界面事件与调度) | 14 |
+| [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
 | [软件设计与工程工具](#软件设计与工程工具) | 5 |
@@ -32,7 +32,7 @@
 | [Swift / Objective-C 运行时与方法派发](language/swift-objc-runtime.md) | 分类与类扩展、自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、消息转发、Method Swizzling、@objcMembers、KVC 与 KVO |
 | [TypeScript、JavaScript 与 Worker 线程通信](language/typescript-javascript-and-workers.md) | Node.js 与浏览器、类型标注与推断、number 与 Int／Double、接口与泛型、类型擦除、事件循环与异步、Worker 消息通信及回调执行位置 |
 | [C++ 静态存储期对象与初始化](language/cpp-static-storage-and-initialization.md) | 静态存储期、静态数据成员、构造函数、全局对象与静态局部对象的初始化时机 |
-| [Kotlin 基础语法与 Swift 对照](language/kotlin-basics.md) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、data class、object、companion object、sealed class、对象表达式、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
+| [Kotlin 基础语法与 Swift 对照](language/kotlin-basics.md) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、嵌套类与 inner 内部类、data class、object、companion object、sealed class、对象表达式、属性委托 by 与 lazy、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
 | [Kotlin 协程与 suspend](language/kotlin-coroutines-and-suspend.md) | 协程与挂起函数、启动与执行顺序、挂起与阻塞，以及与 Swift Task、async、await 的对应关系 |
 
 ## iOS 界面、事件与调度
@@ -44,6 +44,7 @@
 | [iOS 后台执行机制](ios/background-execution.md) | 挂起与后台执行的前提、beginBackgroundTask、后台模式、BGTaskScheduler、后台 URLSession、静默推送，以及与 Android 后台执行方式的对照 |
 | [UIKit 触摸事件、手势与键盘输入](ios/touch-events-and-gestures.md) | 触摸事件分发路径、局部坐标与 bounds、hitTest 命中测试、事件穿透、扩大点击区域；响应链与触摸回调；手势同时识别、点击与长按协调、长按状态；屏幕键盘与第一响应者 |
 | [UIKit 布局、列表与 MVVM](ios/uikit-layout-and-mvvm.md) | 控制器初始化与视图加载、push 与 present、sheet 样式、viewDidLayoutSubviews、UIButton 与 tintColor；frame 与 Auto Layout、transform、autoresizingMask、固有内容尺寸与优先级、约束复用；视图层级与前后顺序、子视图回调、容器控制器、分栏界面；UITableView 重用、Cell 倒计时、行删除与批量更新；Cell ViewModel、MVVM、长列表性能与高度缓存、reload 后定位 |
+| [SwiftUI 声明式界面与布局](ios/swiftui-declarative-ui-and-layout.md) | 命令式与声明式、@State 与界面刷新、UIKit 与 SwiftUI 对比、VStack／HStack／ZStack 与修饰符、建议尺寸与实际尺寸的布局过程、常见布局写法 |
 | [UICollectionView 与布局](ios/uicollectionview-and-layouts.md) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](ios/reactive-programming.md) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
 | [iOS 线程、GCD 与同步](ios/threads-and-scheduling.md) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用；OperationQueue 的依赖、取消与异步任务限流 |

@@ -2,7 +2,7 @@
 
 [返回笔记目录](../README.md)
 
-Kotlin 是 Android 开发的主要语言，运行在 Java 虚拟机和 Android 的 ART 虚拟机上，可以直接调用 Java 代码。本文按 Swift 开发者的视角说明 Kotlin 的变量与常量、空安全、数字字面量与除法、数组与集合、类与继承、Java 属性访问、特殊的类声明、对象表达式、函数与 lambda、`when` 和作用域函数。协程见[Kotlin 协程与 suspend](kotlin-coroutines-and-suspend.md)。
+Kotlin 是 Android 开发的主要语言，运行在 Java 虚拟机和 Android 的 ART 虚拟机上，可以直接调用 Java 代码。本文按 Swift 开发者的视角说明 Kotlin 的变量与常量、空安全、数字字面量与除法、数组与集合、类与继承、Java 属性访问、嵌套类与 inner 内部类、特殊的类声明、对象表达式、属性委托、函数与 lambda、`when` 和作用域函数。协程见[Kotlin 协程与 suspend](kotlin-coroutines-and-suspend.md)。
 
 ## 变量与空安全
 
@@ -106,6 +106,39 @@ class NoteViewModel(private val api: NotesApi) : ViewModel() {
 - 创建对象时直接写 `NoteViewModel(api)`，不写 `new`。
 - 调用 Java 类时，Java 的 `getXxx()` 方法可以写成读取属性 `xxx`，`setXxx(value)` 可以写成给属性 `xxx` 赋值。例如 `recyclerView.context` 调用的是 `recyclerView.getContext()`，`titleView.text = "标题"` 调用的是 `titleView.setText("标题")`。
 
+### 嵌套类与 inner 内部类
+
+写在另一个类内部的类分两种。区别在于对象是否保存外部类对象的引用：
+
+```kotlin
+class MainActivity : AppCompatActivity() {
+    var title = "首页"
+
+    class Helper {                      // 嵌套类
+        fun show() = println(title)     // 编译错误：Helper 访问不到 MainActivity 的 title
+    }
+
+    inner class Printer {               // inner 内部类
+        fun show() = println(title)     // 可以访问：Printer 对象保存着一个 MainActivity 对象
+    }
+}
+```
+
+- 嵌套类：只借用外部类的名字空间，全名是 `MainActivity.Helper`，与写在文件顶层的类没有区别。嵌套类的对象不保存外部类对象的引用，也就不能访问外部类的实例成员。
+- `inner` 内部类：对象属于某一个外部类对象，要通过外部类对象创建，例如 `activity.Printer()`；在 MainActivity 内部写 `Printer()` 时，等价于 `this.Printer()`。编译器给 `inner` 内部类生成一个隐藏字段（字段名 `this$0`），强引用创建它的外部类对象。
+
+只要写了 `inner`，隐藏字段就一定生成，与类中是否使用外部类的成员无关。上例中即使 `Printer.show()` 不读取 `title`，Printer 对象仍强引用 MainActivity 对象。
+
+| 写法 | 是否保存外部类对象的引用 |
+| --- | --- |
+| Kotlin `class Helper`（默认） | 不保存 |
+| Kotlin `inner class Printer` | 一定保存 |
+| Java `static class Helper` | 不保存 |
+| Java `class Printer`（默认，非静态内部类） | 一定保存 |
+| Kotlin lambda | 代码块中用到外部对象的成员时才捕获外部对象 |
+
+Kotlin 与 Java 的默认值相反，所以 Java 资料中的“静态内部类”对应 Kotlin 默认的嵌套类。Swift 的嵌套类型与 Kotlin 嵌套类相同，不保存外部实例；Swift 中会自动持有外部对象的是捕获了 `self` 的闭包。内部类引起的 Handler 泄漏见[Handler 泄漏与两种修正](../android/memory-leaks-and-oom.md#handler-泄漏与两种修正)。
+
 ## data class、object、companion object 与 sealed class
 
 | Kotlin | Swift 中相近的写法 | 说明 |
@@ -146,6 +179,18 @@ val listener = PrintStateListener()
 ```
 
 子类只在一处使用时，对象表达式省去了起名字。每次执行对象表达式都会创建一个新对象，这一点与 `object ImageCache { ... }` 这种单例声明不同。Swift 没有对应写法，需要先声明有名字的子类。
+
+## 属性委托：by 与 lazy
+
+属性委托是把属性的读写交给另一个对象（委托对象）的写法。读取用 `by` 声明的属性时，Kotlin 调用委托对象的 `getValue()`，把返回值作为属性的值。
+
+```kotlin
+val config: Config by lazy { loadConfig() }   // 第一次读取 config 时才执行 loadConfig()
+```
+
+`lazy` 是 Kotlin 标准库提供的委托：第一次读取属性时执行代码块并缓存结果，之后每次读取都返回缓存的结果，作用与 Swift 的 `lazy var` 相同。
+
+整体上，`by` 委托接近 Swift 的属性包装器（例如 `@Published`），两者都把属性的存取逻辑交给另一个对象。Android 中常见的委托还有获取 ViewModel 的 `by viewModels()`，见[ViewModelStore 与 by viewModels()](../android/activity-lifecycle-and-state.md#viewmodelstore-与-by-viewmodels)。
 
 ## 函数、扩展函数与 lambda
 

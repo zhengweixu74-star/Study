@@ -45,6 +45,52 @@ thread {                                            // 创建并启动一个子�
 
 `mainHandler.post {}` 的作用相当于 iOS 的 `DispatchQueue.main.async {}`。`Handler.postDelayed(代码块, 1000)` 把消息的执行时间设为 1 秒后，Looper 到时间才取出这条消息。
 
+## Looper 把消息交还给 Handler：msg.target.dispatchMessage
+
+Handler 投递消息时，把自己记录在 `Message` 的 `target` 字段中：
+
+```java
+msg.target = this;                  // this 是投递消息的 Handler
+queue.enqueueMessage(msg, when);
+```
+
+`Looper.loop()` 的核心循环（简化）：
+
+```java
+for (;;) {
+    Message msg = queue.next();         // 取下一条到期消息；没有消息时线程休眠
+    msg.target.dispatchMessage(msg);    // 交给投递这条消息的 Handler 处理
+    msg.recycleUnchecked();             // 回收 Message 对象供以后复用
+}
+```
+
+`msg.target.dispatchMessage(msg)` 在 `Looper.loop()` 所在的线程上执行。主线程的 Looper 在主线程循环，所以子线程投递的代码最终在主线程执行，Handler 由此完成线程切换。
+
+`dispatchMessage()` 按固定优先级选择处理消息的代码：
+
+```java
+public void dispatchMessage(Message msg) {
+    if (msg.callback != null) {               // ① post(Runnable) 投递的代码块
+        msg.callback.run();
+    } else {
+        if (mCallback != null) {              // ② 创建 Handler 时传入的 Callback
+            if (mCallback.handleMessage(msg)) {
+                return;                       //    Callback 返回 true 表示已处理完
+            }
+        }
+        handleMessage(msg);                   // ③ Handler 子类重写的 handleMessage()
+    }
+}
+```
+
+| 优先级 | 投递方式 | 处理代码的位置 |
+| --- | --- | --- |
+| ① | `handler.post { ... }` | `post` 传入的代码块，保存在 `msg.callback` 中 |
+| ② | `handler.sendMessage(msg)` | 创建 Handler 时传入的 `Handler.Callback` |
+| ③ | `handler.sendMessage(msg)` | 继承 Handler 并重写的 `handleMessage()` |
+
+`sendMessage()` 投递的消息通常用 `msg.what` 区分类型。例如 `handler.sendEmptyMessage(1)` 投递一条 `what` 为 1 的空消息，主线程稍后在 `handleMessage()` 中按 `msg.what` 执行对应的分支。
+
 ## 协程回到主线程：Dispatchers.Main 与 Dispatchers.Main.immediate
 
 调度器决定协程在哪个线程上执行，以及怎样把协程交给这个线程。协程的基本概念见[Kotlin 协程与 suspend](../language/kotlin-coroutines-and-suspend.md)。Android 提供两个主线程调度器：

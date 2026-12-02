@@ -6,7 +6,7 @@ Android 与 iOS 页面都要处理用户输入、数据加载、分页、错误�
 
 ## Activity 的基本生命周期
 
-生命周期是组件从创建、经历不同运行状态到销毁的过程。生命周期回调是框架在状态变化时调用的方法。Activity 的生命周期由 Android 框架驱动。
+生命周期是组件从创建、经历不同运行状态到销毁的过程。生命周期回调是框架在状态变化时调用的方法。Activity 的生命周期由 Android 框架驱动。回调方法名以 `on` 开头，表示由框架在某件事发生时调用；应用重写这些方法，不自己调用。
 
 | 回调 | 含义与常见用途 |
 | --- | --- |
@@ -18,6 +18,8 @@ Android 与 iOS 页面都要处理用户输入、数据加载、分页、错误�
 | onDestroy() | 框架正常销毁 Activity 实例时调用；进程直接被系统结束时，不保证调用。 |
 
 新 Activity 正常进入前台时，回调顺序通常是 `onCreate()` → `onStart()` → `onResume()`。已停止但未销毁的 Activity 回到前台时，回调顺序通常是 `onRestart()` → `onStart()` → `onResume()`。有些启动过程会在到达可交互状态之前中止，后续回调不再执行。
+
+从 Activity A 打开 Activity B 时，回调顺序是 A.`onPause()` → B.`onCreate()` → B.`onStart()` → B.`onResume()` → A.`onStop()`。B 要等 A 的 `onPause()` 返回后才开始创建，所以 `onPause()` 中只做暂停视频、暂停动画这类轻量操作；`onPause()` 执行越久，B 显示得越晚。
 
 ## Fragment 与其视图的生命周期
 
@@ -61,6 +63,8 @@ Fragment 中有两个可以启动协程的 `lifecycleScope`，分别绑定两套
 
 框架的视图状态保存机制可以恢复部分 View 自身的状态；Activity 的业务属性要由应用自己保存。搜索词、加载结果和加载状态需要保留时，要明确由哪个对象保存、在什么时机恢复。
 
+在 `AndroidManifest.xml` 中给 Activity 声明 `android:configChanges="orientation|screenSize"` 后，屏幕旋转不再重建 Activity，框架改为调用 Activity 的 `onConfigurationChanged()`，由应用自己调整界面。这项声明只影响配置变化；系统结束进程后，页面状态仍要按下文[进程结束后如何恢复页面](#进程结束后如何恢复页面)恢复。
+
 ## ViewModel 如何跨配置变化保留状态
 
 Jetpack ViewModel 是保存页面状态、协调页面逻辑的框架组件。应用通过框架获取 ViewModel，并把 ViewModel 关联到 Activity 作用域。配置变化导致 Activity 重建时，这个 ViewModel 继续存活。
@@ -74,18 +78,68 @@ Jetpack ViewModel 是保存页面状态、协调页面逻辑的框架组件。�
 
 ViewModel 只在作用域有效期间保留。Activity 因 `finish()` 等操作永久结束时，框架清理关联的 ViewModel。ViewModel 保留的是页面状态，旧 Activity 本身仍会被销毁；ViewModel 也不是永久缓存。
 
+### ViewModelStore 与 by viewModels()
+
+ViewModelStore 是 Activity 持有的一张表，按 key 保存 ViewModel 实例。配置变化导致重建时，框架把旧 Activity 的 ViewModelStore 交给新 Activity。Activity 永久结束时，框架清空 ViewModelStore，并调用每个 ViewModel 的 `onCleared()`。
+
+Activity 中通常用 `by viewModels()` 获取 ViewModel：
+
+```kotlin
+class CounterViewModel : ViewModel() {
+    var count = 0
+}
+
+class MainActivity : AppCompatActivity() {
+    private val viewModel: CounterViewModel by viewModels()
+}
+```
+
+`viewModels()` 是 `androidx.activity` 库提供的扩展函数，返回一个委托对象，`by` 的语法见[属性委托：by 与 lazy](../language/kotlin-basics.md#属性委托by-与-lazy)。第一次读取 `viewModel` 时，委托对象按以下步骤取得实例，之后直接返回缓存的实例：
+
+1. 在当前 Activity 的 ViewModelStore 中查找 `CounterViewModel`。
+2. 找到时返回已有实例，例如屏幕旋转后新 Activity 第一次读取。
+3. 找不到时创建新实例，存入 ViewModelStore，再返回。
+
+例如用户点击 5 次按钮后，`viewModel.count` 为 5。旋转屏幕后，新的 MainActivity 读取 `viewModel`，拿到同一个 `CounterViewModel`，`count` 仍为 5。写成 `private val viewModel = CounterViewModel()` 时，每个新 Activity 都创建新实例，旋转后 `count` 回到 0。
+
+ViewModelStore 要在 Activity 关联到框架之后才能使用，所以 `viewModel` 要在 `onCreate()` 及之后读取。`by viewModels()` 声明属性时不创建实例，实例的获取推迟到第一次读取。
+
 ## 进程结束后如何恢复页面
 
 进程是应用执行代码、持有运行时内存的环境。系统结束进程时，内存中的 Activity 和 ViewModel 实例都会消失，再次打开页面时只能创建新的 ViewModel。
 
-SavedStateHandle 是配合 ViewModel 使用的键值状态容器，借助系统的状态保存机制保留少量恢复信息。应用需要显式写入搜索词、条目 ID 等数据。以下条件同时满足时，新 ViewModel 可以读取这些数据，再从数据源重新加载结果：状态已经保存，任务记录仍然保留，系统按该记录恢复页面。
+### onSaveInstanceState 与 Bundle
+
+`onSaveInstanceState(outState: Bundle)` 是框架在 Activity 可能被销毁、之后又需要恢复时调用的回调。Bundle 是键值容器，只能存放基本类型、字符串和可序列化的对象。序列化是把对象转换成字节数据的过程。框架把 Bundle 保存在应用进程之外，所以进程结束后，系统恢复页面时仍能把 Bundle 交给新的 Activity。
+
+```kotlin
+override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putString("keyword", keyword)                      // 销毁前写入搜索词
+}
+
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    keyword = savedInstanceState?.getString("keyword") ?: ""    // 首次创建时参数为 null
+}
+```
+
+框架恢复页面时，把保存的 Bundle 作为 `savedInstanceState` 参数传给新 Activity 的 `onCreate()`。首次打开页面时，`savedInstanceState` 为 `null`。
+
+用户按返回键关闭页面时，页面不再需要恢复，框架不调用 `onSaveInstanceState()`。
+
+Bundle 经 Binder 传给系统进程，单次传输有大小上限，数据过大时抛出 `TransactionTooLargeException`。所以 Bundle 只放搜索词、条目 ID、滚动位置这类小数据。
+
+### SavedStateHandle 与保存位置的选择
+
+SavedStateHandle 是配合 ViewModel 使用的键值状态容器。ViewModel 通过构造参数接收 SavedStateHandle，写入 SavedStateHandle 的数据由框架存进上面的 Bundle，所以恢复逻辑可以集中写在 ViewModel 中，Activity 不必重写 `onSaveInstanceState()`。应用需要显式写入搜索词、条目 ID 等数据。以下条件同时满足时，新 ViewModel 可以读取这些数据，再从数据源重新加载结果：状态已经保存，任务记录仍然保留，系统按该记录恢复页面。
 
 `保存搜索词 → 系统结束进程 → 系统恢复页面 → 新 ViewModel 读取搜索词 → 重新加载结果`
 
 | 需求 | 适合保存的位置 | 边界 |
 | --- | --- | --- |
 | 配置变化期间保留已经加载的页面状态 | Jetpack ViewModel | 仅保留在进程内；作用域永久结束后会清理。 |
-| 系统结束进程后恢复搜索词等少量信息 | SavedStateHandle 等保存状态机制 | 依赖系统保存和恢复记录；不保证用户主动结束页面或移除任务后仍然存在。 |
+| 系统结束进程后恢复搜索词等少量信息 | `onSaveInstanceState()` 的 Bundle、SavedStateHandle | 依赖系统保存和恢复记录；不保证用户主动结束页面或移除任务后仍然存在。 |
 | 长期保留草稿、业务记录或其他持久数据 | 数据库或文件 | 持久化是将数据写入可跨进程存续的存储；需要由应用按业务规则读写。 |
 
 SavedStateHandle 只保存重建界面所需的最小信息，例如搜索词和条目 ID；大量图片和完整的大型结果集不要放进去。需要长期保留的数据写入数据库或文件。
@@ -94,7 +148,7 @@ SavedStateHandle 只保存重建界面所需的最小信息，例如搜索词和
 
 异步请求可能在 Activity 重建之后才返回。如果回调直接持有旧 Activity 或旧 View，回调会更新一个已经失效的界面，还会让旧对象迟迟无法释放。
 
-需要跨配置变化继续执行的加载任务交给 ViewModel 协调。ViewModel 把结果写入页面状态，新 Activity 按自身生命周期观察这个状态并刷新界面，旧 Activity 的观察随其生命周期结束而停止。ViewModel 不持有旧 Activity 或旧 View。
+需要跨配置变化继续执行的加载任务交给 ViewModel 协调。ViewModel 把结果写入页面状态，新 Activity 按自身生命周期观察这个状态并刷新界面，旧 Activity 的观察随其生命周期结束而停止。ViewModel 比旧 Activity 存活得久，所以 ViewModel 不持有 Activity、View 或 Activity 的 Context；需要 Context 时，使用 `AndroidViewModel` 提供的 Application。
 
 两端通用的数据流是：用户输入 → 业务层或数据层执行加载 → 状态持有者更新状态 → 当前有效的界面刷新。任务是否取消、结果是否保留，由任务所属的作用域和业务需要决定。
 

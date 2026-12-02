@@ -37,7 +37,51 @@ ImageCache.context = this        // 单例引用了 DetailActivity
 
 修正方式是 `ImageCache.context = applicationContext`。`applicationContext` 本来就与进程存活时间相同，被单例引用不会延长任何页面的存活时间。Context 的种类见[Context 与 Application](app-components-and-context.md#context-与-application)。
 
-Handler 场景中，Kotlin 的匿名对象或 Java 的非静态内部类会隐式引用外部的 Activity。延迟消息在 `MessageQueue` 中等待期间，`Message` 通过 `target` 字段引用 Handler，Handler 又引用 Activity。消息执行或被移除之前，Activity 无法回收。Handler 与消息队列见[Android 主线程、Handler 与 ANR](main-thread-and-handler.md)。
+### Handler 泄漏与两种修正
+
+Handler 场景中，Kotlin 的 `inner class` 或使用了 Activity 成员的对象表达式、Java 的非静态内部类或匿名类，都会隐式引用外部的 Activity，规则见[嵌套类与 inner 内部类](../language/kotlin-basics.md#嵌套类与-inner-内部类)。延迟消息在 `MessageQueue` 中等待期间，`Message` 通过 `target` 字段引用 Handler，Handler 又引用 Activity。消息执行或被移除之前，Activity 无法回收。`target` 字段见[Android 主线程、Handler 与 ANR](main-thread-and-handler.md#looper-把消息交还给-handlermsgtargetdispatchmessage)。
+
+例如 Activity 投递一条 10 分钟后执行的消息，用户 1 秒后关闭页面。下面两种修正分别切断引用链上的不同位置。
+
+**修正一：页面销毁时移除消息。** 在 `onDestroy()` 中调用 `handler.removeCallbacksAndMessages(null)`，`MessageQueue` 中属于这个 Handler 的消息全部被移除：
+
+```text
+移除前：GC Root（主线程）→ Looper → MessageQueue → Message → Handler → Activity
+移除后：GC Root（主线程）→ Looper → MessageQueue
+        Handler ⇄ Activity（互相引用，但从 GC Roots 无法到达）
+```
+
+移除后 Handler 仍引用 Activity，但 GC 从 GC Roots 找不到这两个对象，下一次 GC 会把两者一起回收。
+
+**修正二：Handler 不保存外部类引用，并用弱引用访问 Activity。** 弱引用是不参与可达性判断的引用：对象只剩弱引用指向时，GC 可以回收这个对象。Kotlin／Java 用 `java.lang.ref.WeakReference` 创建弱引用：
+
+```kotlin
+class MainActivity : AppCompatActivity() {
+    // 嵌套类：不加 inner，不保存 MainActivity 的引用
+    class MyHandler(activity: MainActivity) : Handler(Looper.getMainLooper()) {
+        private val activityRef = WeakReference(activity)
+
+        override fun handleMessage(msg: Message) {
+            val activity = activityRef.get() ?: return    // Activity 已被回收时 get() 返回 null
+            activity.updateTitle()
+        }
+    }
+}
+```
+
+```text
+GC Root → Looper → MessageQueue → Message → MyHandler ┈弱引用┈> MainActivity
+```
+
+延迟消息仍在队列中时，MainActivity 也可以被回收；消息到期执行时，`activityRef.get()` 返回 `null`，`handleMessage()` 直接返回。
+
+`MyHandler` 写成 `inner class` 时，编译器生成的隐藏字段仍强引用 MainActivity，`WeakReference` 不起作用。所以“不保存外部类引用的类”和“弱引用”要一起使用。
+
+| | Swift `weak var` | Kotlin／Java `WeakReference` |
+| --- | --- | --- |
+| 写法 | 关键字修饰变量 | 包装对象，用 `get()` 取出被引用的对象 |
+| 被引用对象释放后 | 变量自动变为 `nil` | `get()` 返回 `null` |
+| 主要解决的问题 | ARC 无法释放的引用环 | 长期存活的对象拉住本该销毁的对象 |
 
 ## 用 LeakCanary 检测泄漏
 
