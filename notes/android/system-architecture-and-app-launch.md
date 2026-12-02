@@ -62,6 +62,36 @@ Android 使用字节码，原因是 Android 设备的 CPU 架构不止一种，�
 
 Android App 中也有直接编译成机器码的代码。NDK 是 Android 提供的 C/C++ 开发工具集，C/C++ 代码经 NDK 编译成 `.so` 动态库。`.so` 中保存的是机器码，APK 的 `lib/` 目录按 CPU 架构分别存放各架构的 `.so`，见[安装包：APK、AAB 与 R8](project-structure-and-build.md#安装包apkaab-与-r8)。
 
+### Java 层、native 层与 JNI
+
+Android 代码按编写语言和执行方式分为 Java 层和 native 层：
+
+| | Java 层 | native 层 |
+| --- | --- | --- |
+| 编写语言 | Java、Kotlin | C、C++ |
+| 编译产物 | DEX 字节码 | `.so` 中的机器码 |
+| 执行方式 | 由 ART 执行 | CPU 直接执行 |
+| 能直接使用的接口 | Android SDK 的 Java／Kotlin API | Linux 系统调用和 C/C++ 库，例如 `epoll_wait` |
+
+native 层也叫原生层，系统分层图中的“原生 C/C++ 库”就属于 native 层。
+
+JNI（Java Native Interface）是 Java 层与 native 层互相调用的接口。Java 层调用 native 层的步骤：
+
+1. Java 代码用 `native` 关键字声明方法，只写方法签名，不写方法体。
+2. C/C++ 代码实现这个方法，编译进 `.so`。
+3. Java 代码调用这个方法时，ART 通过 JNI 跳转到对应的 C/C++ 函数执行，函数返回后再回到 Java 代码。
+
+`MessageQueue` 的休眠就是这样实现的：
+
+```java
+// MessageQueue.java（Java 层）
+private native void nativePollOnce(long ptr, int timeoutMillis);
+```
+
+`nativePollOnce` 的实现位于 C++ 文件 `android_os_MessageQueue.cpp`，最终调用 Linux 的 `epoll_wait`，见[消息循环的休眠与唤醒](main-thread-and-handler.md#消息循环的休眠与唤醒)。参数 `ptr` 是 native 层 `NativeMessageQueue` 对象的内存地址：Java 层的 `MessageQueue` 创建时保存这个地址，每次调用 native 方法时传回去，C++ 代码据此找到对应的对象。
+
+跨平台开发中的 Native 指平台原生代码，例如 iOS 的 Swift／Objective-C 代码和 Android 的 Java／Kotlin 代码，与 JS 等跨平台代码相对。在 Android 系统原理中，native 层指 C/C++ 代码，与 Java 层相对。
+
 ### AOT 与 JIT
 
 ART 把 DEX 编译成机器码的时机有两种：

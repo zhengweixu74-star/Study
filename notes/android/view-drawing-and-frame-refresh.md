@@ -109,6 +109,8 @@ VSYNC 信号到达
   → 把绘制结果交给系统合成并显示
 ```
 
+`ViewRootImpl` 是连接窗口与 View 树的系统对象。`ViewRootImpl` 请求下一帧遍历 View 树时，先向主线程消息队列插入同步屏障，让 Choreographer 的帧消息越过普通消息优先执行，见[同步屏障与异步消息](main-thread-and-handler.md#同步屏障与异步消息)。
+
 ValueAnimator 每帧的执行时机见[ValueAnimator、插值器与滚动动画](valueanimator-and-interpolation.md)。iOS 中相近的机制是 `CADisplayLink` 与 Core Animation 的提交时机，见[Core Animation 渲染与性能分析工具](../ios/rendering-and-performance.md)。
 
 一帧的工作超过 16.6 ms 时，这一帧错过本次刷新，屏幕继续显示上一帧的画面，用户看到的就是掉帧。所以主线程上的耗时工作会直接造成卡顿；View 树层级越深、需要测量的 View 越多，测量和布局阶段耗时越长。

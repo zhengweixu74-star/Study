@@ -2,7 +2,7 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 71 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 72 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
@@ -17,7 +17,7 @@
 | [实验与统计](#实验与统计) | 1 |
 | [AI 辅助开发](#ai-辅助开发) | 2 |
 | [数据结构](data-structures/README.md) | 2 |
-| [操作系统基础](operating-systems/README.md) | 3 |
+| [操作系统基础](operating-systems/README.md) | 4 |
 
 ## 语言与运行时
 
@@ -39,7 +39,7 @@
 
 | 文档 | 内容范围 |
 | --- | --- |
-| [Darwin、应用框架与系统服务](ios/darwin-frameworks-and-services.md) | Darwin 与 XNU、基础系统组件、应用框架、系统服务及通知协作示例 |
+| [Darwin、应用框架与系统服务](ios/darwin-frameworks-and-services.md) | Darwin 与 XNU、XNU 的 Mach／BSD／I/O Kit 组成、基础系统组件、应用框架、系统服务及通知协作示例 |
 | [iOS 应用生命周期、启动与窗口](ios/app-lifecycle-and-events.md) | 应用运行状态与生命周期回调、Scene 生命周期、启动到首帧、LaunchScreen 与自定义启动页、main 之前的 dyld 工作、启动计时与启动优化、动态库数量与地址修正；多个 UIWindow 与关键窗口 |
 | [iOS 后台执行机制](ios/background-execution.md) | 挂起与后台执行的前提、beginBackgroundTask、后台模式、BGTaskScheduler、后台 URLSession、静默推送，以及与 Android 后台执行方式的对照 |
 | [UIKit 触摸事件、手势与键盘输入](ios/touch-events-and-gestures.md) | 触摸事件分发路径、局部坐标与 bounds、hitTest 命中测试、事件穿透、扩大点击区域；响应链与触摸回调；手势同时识别、点击与长按协调、长按状态；屏幕键盘与第一响应者 |
@@ -48,7 +48,7 @@
 | [UICollectionView 与布局](ios/uicollectionview-and-layouts.md) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](ios/reactive-programming.md) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
 | [iOS 线程、GCD 与同步](ios/threads-and-scheduling.md) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用；OperationQueue 的依赖、取消与异步任务限流 |
-| [RunLoop、Timer 与 CADisplayLink](ios/runloop-timer-and-displaylink.md) | RunLoop 与运行模式、Source0 与 Source1、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
+| [RunLoop、Timer 与 CADisplayLink](ios/runloop-timer-and-displaylink.md) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
 | [Core Animation 渲染与性能分析工具](ios/rendering-and-performance.md) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](ios/image-loading-decoding-and-memory.md) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
 | [iOS 进程间通信与应用扩展](ios/interprocess-communication-and-extensions.md) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket，以及 XPC 的使用条件 |
@@ -124,6 +124,7 @@
 | [虚拟内存、按需分配与缺页异常](operating-systems/virtual-memory-and-page-faults.md) | 虚拟地址与物理内存、页表、按需分配、缺页异常及非法访问 |
 | [macOS 隔离标记](operating-systems/macos-quarantine.md) | 隔离标记的含义、首次打开时的影响，以及查看与移除 |
 | [内核、用户态与系统调用](operating-systems/kernel-and-user-mode.md) | 内核的职责、用户态与内核态、系统调用，以及进入内核、线程阻塞与线程切换的区别 |
+| [文件描述符、管道与 epoll](operating-systems/file-descriptors-pipes-and-epoll.md) | 文件描述符、管道与 Shell 中的 \|、eventfd、epoll 的注册与等待、epoll_wait 的超时参数、阻塞等待与忙等 |
 
 ## 文档锚点、内部链接与交叉引用
 

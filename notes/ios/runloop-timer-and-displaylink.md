@@ -23,7 +23,9 @@
 
 RunLoop 是在线程上反复等待事件、再分发事件的循环。每个 RunLoop 属于一条线程，RunLoop 分发的回调都在这条线程上执行。UIKit 应用的主线程 RunLoop 由框架创建并运行；其他线程默认不运行 RunLoop，需要接收 Timer 等事件时由应用自己启动。
 
-没有事件时，RunLoop 让线程阻塞；事件到来时线程被唤醒，再按调度获得 CPU，线程状态见[并发、并行与线程状态](threads-and-scheduling.md#并发并行与线程状态)。当前模式中没有任何输入源和 Timer、到达运行期限或收到停止请求时，RunLoop 的这次运行结束。回调在线程上依次执行，某个回调执行很久，后面的事件都要等这个回调结束。
+没有事件时，RunLoop 让线程阻塞；事件到来时线程被唤醒，再按调度获得 CPU，线程状态见[并发、并行与线程状态](threads-and-scheduling.md#并发并行与线程状态)。
+
+线程阻塞在 `mach_msg` 调用上。`mach_msg` 是 Mach 内核接口提供的 C 函数，用于在 Mach 端口上发送或接收消息；Mach 是 XNU 内核中负责线程调度、虚拟内存和端口消息通信的部分，见[Darwin、XNU 与 iOS 的关系](darwin-frameworks-and-services.md#darwinxnu-与-ios-的关系)。RunLoop 调用 `mach_msg` 接收消息时，如果监听的端口上都没有消息，线程在内核中阻塞；Timer 到期、其他线程向主队列提交任务或 Source1 的端口收到消息时，内核把消息交给端口，`mach_msg` 返回，线程醒来处理事件。Android 主线程用 epoll 实现同样的休眠与唤醒，见[消息循环的休眠与唤醒](../android/main-thread-and-handler.md#消息循环的休眠与唤醒)。当前模式中没有任何输入源和 Timer、到达运行期限或收到停止请求时，RunLoop 的这次运行结束。回调在线程上依次执行，某个回调执行很久，后面的事件都要等这个回调结束。
 
 运行模式（mode）是一组输入源和 Timer 的集合，RunLoop 每次运行只处理一个模式中的事件。`default` 是一个具体的模式；`common` 是一个标记：注册到 `common` 的输入源或 Timer，会被加入所有带 common 标记的模式中。
 
