@@ -25,7 +25,7 @@
 | --- | --- |
 | [Swift 基础语法与类型系统](language/swift-basics.md) | 类型安全与动态能力、类型推断与数值转换、运行时类型转换；可选类型与可选绑定；函数签名、回调类型与错误处理；逃逸闭包、捕获列表与可选回调；协议继承、some 与 any；符号引用与对象引用、声明与定义；Swift 与 C 接口互操作；多行字符串、Data 与字符串解码、元组与 Void、defer |
 | [Swift 内存管理、值语义与对象引用](language/swift-memory-and-references.md) | 类型、实例与对象引用；值语义、值类型与引用类型的选择、mutating、函数参数、inout 与独占访问、值的生命周期；ARC 与 Android GC、编译器插入 retain 与 release；weak 与 unowned；闭包与 Delegate；浅拷贝与深拷贝；相等与对象身份 |
-| [Swift 并发：actor、Sendable 与 Task](language/swift-concurrency.md) | actor 的默认隔离与重入、MainActor 与主队列；Sendable 与 @Sendable；Swift 6 并发检查与版本条件；Task 与 Task.detached、任务结果类型、上下文继承与取消、async let、TaskLocal |
+| [Swift 并发：async/await、actor、Sendable 与 Task](language/swift-concurrency.md) | async/await 与回调接口；actor 的默认隔离、外部访问与非隔离成员、重入与重复工作、MainActor 与主队列；Sendable 与 @Sendable、隐式推断与 public 类型、Dispatch 闭包的 @Sendable 要求；Swift 6 并发检查与版本条件；Task 与 Task.detached、任务结果类型、上下文继承与取消、async let、TaskLocal |
 | [Swift 属性、初始化方法与扩展限制](language/swift-properties-and-initialization.md) | 存储属性、计算属性与访问器、lazy 属性；实例属性初始化、指定与便利初始化方法、required 与 override、init?(coder:)、两阶段初始化；扩展中的类型属性与实例存储限制 |
 | [Swift 集合、KeyPath 与写时复制](language/swift-collections.md) | map 与 KeyPath、Sequence、Collection 与 Set、for-in 遍历、stride、last 与 reversed、数组值语义与写时复制、ArraySlice、集合与泛型协议约束 |
 | [Swift Codable 与序列化复制](language/swift-codable-and-serialization.md) | Codable 编码与解码、CodingKeys，以及编码再解码复制对象时的状态保留、对象共享与循环引用问题 |
@@ -46,7 +46,7 @@
 | [UIKit 布局、列表与 MVVM](ios/uikit-layout-and-mvvm.md) | 控制器初始化与视图加载、push 与 present、sheet 样式、viewDidLayoutSubviews、UIButton 与 tintColor；frame 与 Auto Layout、transform、autoresizingMask、固有内容尺寸与优先级、约束复用；视图层级与前后顺序、子视图回调、容器控制器、分栏界面；UITableView 重用、Cell 倒计时、行删除与批量更新；Cell ViewModel、MVVM、长列表性能与高度缓存、reload 后定位 |
 | [UICollectionView 与布局](ios/uicollectionview-and-layouts.md) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](ios/reactive-programming.md) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
-| [iOS 线程、GCD 与同步](ios/threads-and-scheduling.md) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 与 DispatchSemaphore；OperationQueue 的依赖、取消与异步任务限流 |
+| [iOS 线程、GCD 与同步](ios/threads-and-scheduling.md) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用；OperationQueue 的依赖、取消与异步任务限流 |
 | [RunLoop、Timer 与 CADisplayLink](ios/runloop-timer-and-displaylink.md) | RunLoop 与运行模式、Source0 与 Source1、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
 | [Core Animation 渲染与性能分析工具](ios/rendering-and-performance.md) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](ios/image-loading-decoding-and-memory.md) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
@@ -89,8 +89,8 @@
 | [字符编码：ASCII、Unicode、UTF-8 与 URL 编码](network-and-storage/character-encoding-and-url-encoding.md) | 字节与字符编码；ASCII 单字节编码；Unicode 码点与有效位数；UTF-8 字节格式、解码与编码步骤、字符边界与 ASCII 兼容；URL 百分号编码的两层解码；HTTP/1.1 头部的 ASCII 字符与按字节解析 |
 | [移动端远程推送：APNs、FCM 与厂商通道](network-and-storage/mobile-push-delivery.md) | 系统推送通道与 NAT、推送链路角色、device token 注册、服务端调用推送服务器、长连接与心跳；iOS 与 Android 的通知展示、通知消息与透传消息；点击后启动应用：iOS 冷启动与热启动的点击回调、PendingIntent 与 Activity；deeplink 路由与页面就绪前暂存 deeplink；两端差异汇总 |
 | [iOS 文件存储](network-and-storage/ios-file-storage.md) | Documents、Application Support、Caches 和 tmp 的用途、清理与备份规则 |
-| [iOS 数据持久化](network-and-storage/ios-data-persistence.md) | UserDefaults、文件、Keychain、SQLite、Core Data 与 SwiftData；数据库事务、ACID 与崩溃恢复；SQLite 建表约束、参数绑定、WAL 并发和数据库迁移 |
-| [数据库索引与 B+ 树](network-and-storage/database-index-and-btree.md) | 索引与全表扫描、B+ 树与 B 树、InnoDB 与自适应哈希索引、聚簇索引与回表、覆盖索引、联合索引与最左前缀、索引下推、索引失效、查询计划与深分页 |
+| [iOS 数据持久化](network-and-storage/ios-data-persistence.md) | UserDefaults、文件、Keychain、SQLite、Core Data 与 SwiftData；数据库事务、ACID 与崩溃恢复；自动提交与批量写入；SQLite 建表约束、参数绑定、WAL 与回滚日志的并发、多线程访问与连接，以及数据库迁移 |
+| [数据库索引与 B+ 树](network-and-storage/database-index-and-btree.md) | 索引与全表扫描、B+ 树与 B 树、InnoDB 与自适应哈希索引、聚簇索引与回表、覆盖索引、联合索引与最左前缀、索引下推、索引失效、查询计划、SQLite 的 rowid 与深分页 |
 | [SQL 多表查询：JOIN 与 UNION](network-and-storage/sql-join-and-union.md) | 各种连接与全外连接的替代写法、别名、UNION 与 UNION ALL、ON 与 WHERE、子句的逻辑执行顺序、嵌套循环连接与驱动表 |
 | [Android 数据存储：私有目录、键值存储与数据库](network-and-storage/android-data-storage.md) | filesDir 与 cacheDir 的用途、删除时机与备份规则，SharedPreferences 的 apply 与 commit、DataStore、Room，以及与 iOS 存储方式的对照 |
 | [数据库范式：第一、第二、第三范式](network-and-storage/database-normal-forms.md) | 主键、候选键与函数依赖，第一范式，冗余与更新、插入、删除异常，部分依赖与第二范式，传递依赖与第三范式，拆表后的连接查询与反范式 |

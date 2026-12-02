@@ -1,12 +1,15 @@
-# Swift 并发：actor、Sendable 与 Task
+# Swift 并发：async/await、actor、Sendable 与 Task
 
 [返回笔记目录](../README.md)
 
-本文说明 Swift 并发中的 actor 隔离与重入、MainActor 与主队列、Sendable 与 @Sendable 的检查规则、Swift 6 的并发检查与版本条件，以及 Task、Task.detached、async let 和 TaskLocal。
+本文说明 Swift 并发中 async/await 与回调接口的区别、actor 隔离与重入、MainActor 与主队列、Sendable 与 @Sendable 的检查规则、Swift 6 的并发检查与版本条件，以及 Task、Task.detached、async let 和 TaskLocal。
 
 ## 本文目录
 
+- [async/await 与回调接口](#asyncawait-与回调接口)
 - [actor 的默认隔离与重入](#actor-的默认隔离与重入)
+  - [外部访问与非隔离成员](#外部访问与非隔离成员)
+  - [重入与挂起后的状态检查](#重入与挂起后的状态检查)
 - [MainActor、主队列与异步调用](#mainactor主队列与异步调用)
   - [跨隔离调用与同步调用](#跨隔离调用与同步调用)
   - [任务挂起与线程释放](#任务挂起与线程释放)
@@ -14,6 +17,7 @@
   - [同步函数发起主 actor 任务](#同步函数发起主-actor-任务)
 - [Sendable 与 @Sendable](#sendable-与-sendable)
   - [结构体与类的检查条件](#结构体与类的检查条件)
+  - [隐式推断与 public 类型](#隐式推断与-public-类型)
   - [@Sendable 的捕获与执行要求](#sendable-的捕获与执行要求)
   - [具名函数与方法引用](#具名函数与方法引用)
 - [Swift 6 的并发检查与版本条件](#swift-6-的并发检查与版本条件)
@@ -24,6 +28,34 @@
   - [上下文继承与取消](#上下文继承与取消)
   - [async let 创建子任务与 await 等待结果](#async-let-创建子任务与-await-等待结果)
   - [TaskLocal 与普通闭包捕获](#tasklocal-与普通闭包捕获)
+
+## async/await 与回调接口
+
+`async` 声明函数可以在执行过程中挂起。挂起时，任务保存继续执行所需的状态并暂停，线程可以去做其他工作。`await` 标记调用可能挂起的位置。调用 `async` 函数不会创建新任务，被调用函数在当前任务中执行。
+
+回调接口通过参数接收一个完成回调；异步工作结束后，被调用方调用这个回调并传入结果。回调接口有三个问题：
+
+- 多个异步步骤依次执行时，后一步写在前一步的回调里，代码逐层嵌套。
+- 每一层回调都要单独处理错误。
+- 编译器不检查回调是否被调用。某条分支漏调回调，调用方会一直等待；调用两次，调用方会收到两次结果。
+
+```swift
+// 回调接口
+func loadComments(postID: String,
+                  completion: @escaping (Result<[Comment], Error>) -> Void)
+
+// async 接口
+func loadComments(postID: String) async throws -> [Comment]
+```
+
+async 接口通过返回值交回结果，通过 `throws` 抛出错误。编译器检查函数的每条路径都返回值或抛出错误。调用方按书写顺序读取结果：
+
+```swift
+let comments = try await loadComments(postID: postID)
+print(comments.count)
+```
+
+任务在 `await` 处挂起时，线程被释放去执行其他工作；`DispatchSemaphore.wait()` 等待时，调用线程阻塞，期间不能执行其他代码。挂起与恢复的过程见[任务挂起与线程释放](#任务挂起与线程释放)。
 
 ## actor 的默认隔离与重入
 
@@ -59,7 +91,41 @@ Task {
 
 示例只有这一个修改任务，所以打印 `1`。如果其他任务也访问 `counter`，其他调用可以插在 `increment()` 返回与 `getValue()` 开始之间：两次独立的 actor 调用之间不受保护。
 
-await 标记可能挂起的位置。挂起表示任务暂时停止执行，等待条件满足后再继续；挂起不会创建新线程。await 处也不一定每次都真的挂起。actor 的异步方法挂起后，其他任务可以进入同一个 actor 执行受隔离代码。这种在一次方法调用尚未结束时允许其他调用推进的行为称为 actor 重入。
+### 外部访问与非隔离成员
+
+actor 外部的代码按以下规则访问 actor 的成员：
+
+- 读取 `var` 属性、调用实例方法：需要写 `await`，访问与其他受隔离代码排队执行。
+- 给 `var` 属性赋值：编译错误。actor 外部只能调用 actor 的方法，由方法修改属性。
+- 读取类型符合 `Sendable` 的 `let` 属性：同一模块内不需要 `await`，多个线程可以同时读取。属性创建后不再改变，同时读取不构成数据竞争。其他模块读取时仍需 `await`，因为声明 actor 的模块以后可能把 `let` 改成 `var`。
+- 调用 `nonisolated` 方法：不需要 `await`，方法不受隔离保护。
+
+```swift
+actor ImageCache {
+    let name: String
+    var storage: [URL: Data] = [:]
+
+    init(name: String) {
+        self.name = name
+    }
+
+    func count() -> Int {
+        storage.count
+    }
+}
+
+func show(cache: ImageCache) async {
+    print(cache.name)            // 同一模块内不需要 await
+    print(await cache.count())   // 需要 await
+    // cache.storage = [:]       // 编译错误：外部不能给 actor 隔离属性赋值
+}
+```
+
+actor 不区分读取和写入：多个调用即使都只读取 `var` 属性，也逐个执行。[barrier 实现的单写多读](../ios/threads-and-scheduling.md#barrier-与单写多读)则允许多个读取同时进行，只有写入独占。
+
+### 重入与挂起后的状态检查
+
+actor 的异步方法在 `await` 处挂起后，其他任务可以进入同一个 actor 执行受隔离代码。await 处也不一定每次都真的挂起。这种在一次方法调用尚未结束时允许其他调用推进的行为称为 actor 重入。
 
 actor 只保证同一实例的受隔离代码不会同时执行。一个包含 await 的方法，在 await 前后是两段代码，两段之间可以插入其他调用。方法挂起后，其他任务既可以进入其他方法，也可以再次进入同一个方法；这些调用是交替推进，而不是同时执行。不同 actor 实例之间互不影响，可以同时执行。
 
@@ -92,11 +158,49 @@ func take(_ amount: Int) async -> Bool {
 
 这个方法替换 Quota 中原来的 take 方法。如果 await 中的异步步骤可能失败，失败后还要把扣除的数量加回去。另一种做法是在 await 之后重新检查状态，再决定是否更新。
 
+重入也会造成重复工作。下面的加载器在 `storage` 中没有数据时下载：
+
+```swift
+actor ImageLoader {
+    private var storage: [URL: Data] = [:]
+
+    func load(_ url: URL) async throws -> Data {
+        if let data = storage[url] { return data }
+        let data = try await URLSession.shared.data(from: url).0
+        storage[url] = data
+        return data
+    }
+}
+```
+
+两个任务同时调用 `load(url)` 时，可能的顺序是：任务 A 发现没有缓存，在下载处挂起 → 任务 B 进入 `load`，同样发现没有缓存并开始下载 → 两次下载先后完成，各写一次 `storage`。同一个地址下载了两次。
+
+改为保存进行中的任务，之后的调用等待同一个任务的结果：
+
+```swift
+actor ImageLoader {
+    private var tasks: [URL: Task<Data, Error>] = [:]
+
+    func load(_ url: URL) async throws -> Data {
+        if let task = tasks[url] {
+            return try await task.value
+        }
+        let task = Task { try await URLSession.shared.data(from: url).0 }
+        tasks[url] = task
+        return try await task.value
+    }
+}
+```
+
+检查 `tasks[url]` 与存入 `task` 之间没有挂起点，所以任务 B 进入 `load` 时一定能看到任务 A 存入的 `Task`，并等待同一个下载结果。完成的 `Task` 留在字典中，之后的调用直接读到已完成的结果。下载失败时，失败的 `Task` 也留在字典中，之后的调用都会得到同一个错误；需要重试时，在失败后移除 `tasks[url]`。
+
 ## MainActor、主队列与异步调用
 
 MainActor 是 Swift 内置的全局 actor。全局 actor 是由程序各处共同使用的 actor，其隔离规则可以应用于不同类型中的方法和属性。@MainActor 声明代码和数据归 MainActor 管理；actor 隔离的基本含义见[actor 的默认隔离与重入](#actor-的默认隔离与重入)。
 
 在 iOS、macOS 应用中，MainActor 使用与主队列关联的串行执行器，安排受隔离代码在主线程执行。所有归属于 MainActor 的方法和属性共享这一隔离范围，不会为每个标有 @MainActor 的类型或实例分别创建执行器。与普通 actor 一样，MainActor 上的异步方法挂起期间，其他调用也可以进入。
+
+UIKit 的 `UIView`、`UIViewController` 等类型在 SDK 中标注了 `@MainActor`。不属于 MainActor 的代码调用这些类型的方法时，编译器按 MainActor 的隔离规则检查，要求写 `await` 或改在 MainActor 上执行；以前靠手动调用 `DispatchQueue.main.async` 保证的主线程要求，由编译器检查。
 
 三者是不同的概念：主线程是实际执行代码的线程；`DispatchQueue.main` 是 GCD 提供的串行队列，提交到主队列的任务在主线程执行；MainActor 是 Swift 的隔离规则，编译器据此检查访问是否合法，运行时把受隔离代码安排到主线程执行。
 
@@ -246,7 +350,37 @@ final class CounterSnapshot: Sendable {
 
 以上三个同名类型是互相替代的示例，不能在同一作用域一起声明。`final` 禁止继承，`let` 禁止重新赋值。如果 `let` 保存的是另一个类实例，这个实例的类型也必须符合 `Sendable`，因为 `let` 只保证引用不变，不保证被引用对象的内容不变。
 
+要求 `final` 的原因：子类可以新增 `var` 属性，子类对象又能当作父类类型传递。编译器只按父类的声明检查，发现不了子类中的可变状态。
+
 actor 自动符合 `Sendable`，其可变状态由 actor 隔离保护。受 `@MainActor` 等全局 actor 隔离的类型也可以通过隔离规则保护可变状态。`@unchecked Sendable` 让编译器跳过对存储属性的安全检查，由开发者自己保证安全，例如在类内部用锁保护所有可变属性；这个声明本身不会添加任何同步。
+
+### 隐式推断与 public 类型
+
+编译器自动推断 `Sendable` 的范围是：没有声明为 `public` 的结构体和枚举，且所有存储属性（枚举为所有关联值）都符合 `Sendable`。类从不自动推断，需要显式写 `: Sendable`，再由编译器检查上一节的条件。
+
+`public` 表示其他模块导入当前模块后也能使用这个类型。模块是单独编译的代码单元，例如一个 App target、一个 framework 或一个 Swift Package 中的库。`public` 的结构体和枚举即使所有属性都符合 `Sendable`，也要显式声明；带 `@frozen` 的 `public` 类型例外。
+
+```swift
+// 模块 CommentKit
+struct Draft {                  // 非 public：自动推断为 Sendable
+    let text: String
+}
+
+public struct Comment {         // public：不推断，Comment 不符合 Sendable
+    public let id: Int
+    public let text: String
+}
+```
+
+两个模块都使用 Swift 6 语言模式时，App 模块把 `Comment` 传给 actor 的方法会编译报错；`CommentKit` 把声明改成 `public struct Comment: Sendable` 后通过编译。
+
+`public` 类型是否符合 `Sendable` 是对其他模块的承诺，所以要由作者显式声明。假设编译器自动推断，可能出现以下过程：
+
+1. `CommentKit` 1.0 的 `Comment` 只有 `let` 属性，被推断为 `Sendable`。App 模块据此把 `Comment` 传给 actor。
+2. 2.0 给 `Comment` 增加一个可变类类型的属性，推断结果变成不符合 `Sendable`。`CommentKit` 内部没有要求 `Comment` 符合 `Sendable` 的代码，照常编译通过并发布。
+3. App 模块升级到 2.0 后，在传递 `Comment` 的位置编译失败，而 App 的开发者无法修改 `CommentKit`。
+
+显式声明 `: Sendable` 后，第 2 步增加属性时，`CommentKit` 自身在 `Comment` 的声明处编译报错，问题在发布前暴露。非 `public` 类型只在本模块使用，类型改动后，使用它的代码在同一次编译中一起检查，自动推断不会把错误留给其他模块。
 
 ### @Sendable 的捕获与执行要求
 
@@ -271,6 +405,18 @@ func captureExample() {
 ```
 
 `[count]` 在创建闭包时复制当时的整数值，闭包不再与外部共享 `count` 变量，因此外部之后把 `count` 改成 10，`read()` 仍返回 0。捕获类实例时，`[object]` 只复制对象引用，不会复制对象，对象的类型仍需符合 `Sendable`。捕获列表的基础机制见[默认捕获与捕获列表](swift-basics.md#默认捕获与捕获列表)。
+
+标准库和 SDK 在接口的参数上声明这项要求。Swift 6 的 Dispatch 接口中，`DispatchQueue.async` 的 `execute` 闭包参数标注了 `@Sendable`，闭包会在其他线程执行：
+
+```swift
+var count = 0
+DispatchQueue.global().async {
+    count += 1   // 编译错误：@Sendable 闭包不能修改捕获的 var
+}
+count += 1
+```
+
+如果允许编译，后台线程与当前线程会同时写 `count`。`Task.init` 和 `Task.detached` 的闭包参数从 Swift 6.0 起改为 `sending`：闭包可以捕获非 `Sendable` 值，前提是调用方把闭包交给任务后不再使用这些值。`sending` 的含义见[Swift 6 的并发检查与版本条件](#swift-6-的并发检查与版本条件)。
 
 可以捕获符合 `Sendable` 的 actor 引用，但访问 actor 的受隔离成员仍要满足隔离规则。例如，下列代码使用[前文的 Counter](#actor-的默认隔离与重入)：
 
@@ -433,9 +579,7 @@ Task { ... } 不会把工作移到后台：闭包继承 MainActor 时，其中�
 
 ### async let 创建子任务与 await 等待结果
 
-`async` 声明函数可以在执行过程中挂起。挂起时，任务保存继续执行所需的状态并暂停，线程可以去做其他工作。调用 `async` 函数不会创建新任务，被调用函数在当前任务中执行。
-
-`async let` 声明会创建一个受当前作用域管理的子任务，由子任务计算等号右侧的表达式。子任务在声明处就被安排执行，不需要等到后面的 `await`。但子任务开始执行的时间不确定，两个子任务的开始和完成顺序也不确定。
+调用普通 `async` 函数不会创建新任务，见[async/await 与回调接口](#asyncawait-与回调接口)。`async let` 声明会创建一个受当前作用域管理的子任务，由子任务计算等号右侧的表达式。子任务在声明处就被安排执行，不需要等到后面的 `await`。但子任务开始执行的时间不确定，两个子任务的开始和完成顺序也不确定。
 
 下面的示例适用于 iOS 15 及以上。调用方提供两个有效的请求地址；两个请求各自返回数据和响应对象。
 

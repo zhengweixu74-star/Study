@@ -642,6 +642,8 @@ ON messages (conversation_id, sent_at DESC, id DESC);
 
 如果表上没有可用索引，这条查询的计划会显示 `SCAN messages`，表示 SQLite 扫描消息表。删除查询前的 `EXPLAIN QUERY PLAN`，就能用同一条 `SELECT` 读取实际结果。
 
+SQLite 表中声明为 `INTEGER PRIMARY KEY` 的列就是这一行的 rowid。表数据本身按 rowid 排序存放，所以按这一列查找不需要另建索引。
+
 消息表的定义见 [iOS 数据持久化](ios-data-persistence.md#sqlite-建表与数据约束)。
 
 ## 深分页
