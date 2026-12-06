@@ -8,6 +8,8 @@
 
 - [存储属性、计算属性与访问器](#存储属性计算属性与访问器)
   - [实例 lazy 存储属性](#实例-lazy-存储属性)
+  - [计算属性和 lazy 属性只能用 var](#计算属性和-lazy-属性只能用-var)
+  - [协议中的属性要求](#协议中的属性要求)
 - [实例存储属性与局部变量的初始化](#实例存储属性与局部变量的初始化)
 - [指定初始化方法与便利初始化方法](#指定初始化方法与便利初始化方法)
 - [required、override 与初始化方法继承](#requiredoverride-与初始化方法继承)
@@ -45,6 +47,57 @@ Xcode 索引可以将实例属性的隐式 getter／setter 分类为 `InstanceMe
 ### 实例 lazy 存储属性
 
 普通实例的 lazy 存储属性在首次读取时执行初始化并保存结果，后续读取已有值。lazy 适合初始化开销大、又不一定会用到的属性。多个线程同时首次读取实例 lazy 属性时，初始化代码可能执行多次；`static let` 则保证只初始化一次，并且线程安全。
+
+### 计算属性和 lazy 属性只能用 var
+
+`let` 声明的属性在初始化完成后值固定不变。计算属性每次读取都重新执行 get 中的代码，结果可能随其他属性变化，所以计算属性只能用 `var` 声明，即使只有 get 也一样：
+
+```swift
+struct Rect {
+    var width = 2.0
+    var height = 3.0
+    var area: Double { width * height }   // 只读计算属性，仍写 var
+}
+
+var r = Rect()
+print(r.area)   // 6.0
+r.width = 4
+print(r.area)   // 12.0，读取结果随 width 变化
+```
+
+lazy 属性在初始化阶段还没有值，首次读取时才写入；这次写入发生在初始化完成之后，所以 lazy 属性也只能用 `var`。
+
+### 协议中的属性要求
+
+协议用 `{ get }` 或 `{ get set }` 声明属性要求。`{ get }` 要求属性至少可读，`{ get set }` 要求属性既可读又可写。协议不规定遵循类型用存储属性还是计算属性满足要求；协议中的属性要求一律用 `var` 声明。
+
+```swift
+protocol Named {
+    var name: String { get }          // 至少可读
+    var nickname: String { get set }  // 必须可读可写
+}
+```
+
+| 遵循类型中的写法 | 满足 `{ get }` | 满足 `{ get set }` |
+| --- | --- | --- |
+| `let name: String` | 是 | 否，`let` 不能写入 |
+| `var name: String` | 是 | 是 |
+| 只有 get 的计算属性 | 是 | 否 |
+| 带 get 和 set 的计算属性 | 是 | 是 |
+| `private(set) var name: String` | 是 | 否，外部不能写入 |
+
+遵循类型可以提供比要求更多的能力：协议要求 `{ get }` 时，遵循类型把属性实现成可读可写的 `var` 也满足要求。通过协议类型的变量访问属性时，只能使用协议声明的能力：
+
+```swift
+struct User: Named {
+    var name: String          // 可读可写，满足 { get }
+    var nickname: String
+}
+
+var u: any Named = User(name: "Tom", nickname: "T")
+u.nickname = "TT"   // 可以，协议声明了 set
+u.name = "Jerry"    // 编译错误，协议中 name 只声明了 get
+```
 
 ## 实例存储属性与局部变量的初始化
 

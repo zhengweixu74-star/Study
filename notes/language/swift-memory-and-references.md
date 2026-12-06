@@ -272,7 +272,7 @@ swift_release(user)          // user 的作用域结束，引用计数 = 0，调
 
 编译器优化时会删除多余的成对调用，例如 `other` 的那一对 retain 和 release；`show()` 结束时，`User` 实例同样被释放。
 
-所以 ARC 在编译时确定计数变化的位置，在运行时执行计数操作，对象在最后一次 release 让计数归零时立即释放。GC 在运行时查找不可达对象，不可达对象要等到下一次 GC 运行时才被回收，GC 的运行时机见[ART 管理对象内存](../android/system-architecture-and-app-launch.md#art-管理对象内存)。weak 引用指向实例时，编译器不为这条引用插入 retain，所以 weak 引用不增加强引用计数。
+所以 ARC 在编译时确定计数变化的位置，在运行时执行计数操作，对象在最后一次 release 让计数归零时立即释放。GC 在运行时查找不可达对象，不可达对象要等到下一次 GC 运行时才被回收，GC 的运行时机见[ART 管理对象内存](../android/system-architecture-and-app-launch.md#art-管理对象内存)。weak 引用指向实例时，编译器不为这条引用插入 retain，所以 weak 引用不增加强引用计数。引用计数保存在实例的哪个字段、weak 引用通过 side table 置 nil 的过程，见[Swift 内存区域、对象头与引用计数实现](swift-memory-layout-and-refcount.md)。
 
 两种机制都只管理各自语言的对象，不管理手动申请的内存：
 

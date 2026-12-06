@@ -2,13 +2,13 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 72 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 73 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
-| [语言与运行时](#语言与运行时) | 11 |
+| [语言与运行时](#语言与运行时) | 12 |
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
@@ -25,8 +25,9 @@
 | --- | --- |
 | [Swift 基础语法与类型系统](language/swift-basics.md) | 类型安全与动态能力、类型推断与数值转换、运行时类型转换；可选类型与可选绑定；函数签名、回调类型与错误处理；逃逸闭包、捕获列表与可选回调；协议继承、some 与 any；符号引用与对象引用、声明与定义；Swift 与 C 接口互操作；多行字符串、Data 与字符串解码、元组与 Void、defer |
 | [Swift 内存管理、值语义与对象引用](language/swift-memory-and-references.md) | 类型、实例与对象引用；值语义、值类型与引用类型的选择、mutating、函数参数、inout 与独占访问、值的生命周期；ARC 与 Android GC、编译器插入 retain 与 release；weak 与 unowned；闭包与 Delegate；浅拷贝与深拷贝；相等与对象身份 |
-| [Swift 并发：async/await、actor、Sendable 与 Task](language/swift-concurrency.md) | async/await 与回调接口；actor 的默认隔离、外部访问与非隔离成员、重入与重复工作、MainActor 与主队列；Sendable 与 @Sendable、隐式推断与 public 类型、Dispatch 闭包的 @Sendable 要求；Swift 6 并发检查与版本条件；Task 与 Task.detached、任务结果类型、上下文继承与取消、async let、TaskLocal |
-| [Swift 属性、初始化方法与扩展限制](language/swift-properties-and-initialization.md) | 存储属性、计算属性与访问器、lazy 属性；实例属性初始化、指定与便利初始化方法、required 与 override、init?(coder:)、两阶段初始化；扩展中的类型属性与实例存储限制 |
+| [Swift 内存区域、对象头与引用计数实现](language/swift-memory-layout-and-refcount.md) | 代码段、数据段、堆、栈与寄存器、栈帧与栈大小、栈提升、堆内存块与 box；HeapObject 对象头、InlineRefCounts 的 strong 与 unowned 计数、IsDeiniting；side table 的创建条件与 weak 引用的读写过程；allocate、initialize、deinitialize 与 deallocate；存在容器的布局与值缓冲区 |
+| [Swift 并发：async/await、actor、Sendable 与 Task](language/swift-concurrency.md) | async/await 与回调接口、协作线程池与阻塞导致的死锁、用 withCheckedContinuation 包装回调接口；actor 的默认隔离、外部访问与非隔离成员、重入与重复工作、MainActor 与主队列；Sendable 与 @Sendable、隐式推断与 public 类型、Dispatch 闭包的 @Sendable 要求；Swift 6 并发检查与版本条件；Task 与 Task.detached、任务结果类型、上下文继承与取消、async let、TaskLocal |
+| [Swift 属性、初始化方法与扩展限制](language/swift-properties-and-initialization.md) | 存储属性、计算属性与访问器、lazy 属性、计算属性与 lazy 属性只能用 var、协议的 { get } 与 { get set } 属性要求；实例属性初始化、指定与便利初始化方法、required 与 override、init?(coder:)、两阶段初始化；扩展中的类型属性与实例存储限制 |
 | [Swift 集合、KeyPath 与写时复制](language/swift-collections.md) | map 与 KeyPath、Sequence、Collection 与 Set、for-in 遍历、stride、last 与 reversed、数组值语义与写时复制、ArraySlice、集合与泛型协议约束 |
 | [Swift Codable 与序列化复制](language/swift-codable-and-serialization.md) | Codable 编码与解码、CodingKeys，以及编码再解码复制对象时的状态保留、对象共享与循环引用问题 |
 | [Swift / Objective-C 运行时与方法派发](language/swift-objc-runtime.md) | 分类与类扩展、自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、消息转发、Method Swizzling、@objcMembers、KVC 与 KVO |
@@ -49,7 +50,7 @@
 | [响应式编程与事件通知](ios/reactive-programming.md) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
 | [iOS 线程、GCD 与同步](ios/threads-and-scheduling.md) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用；OperationQueue 的依赖、取消与异步任务限流 |
 | [RunLoop、Timer 与 CADisplayLink](ios/runloop-timer-and-displaylink.md) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
-| [Core Animation 渲染与性能分析工具](ios/rendering-and-performance.md) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
+| [Core Animation 渲染与性能分析工具](ios/rendering-and-performance.md) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](ios/image-loading-decoding-and-memory.md) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
 | [iOS 进程间通信与应用扩展](ios/interprocess-communication-and-extensions.md) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket，以及 XPC 的使用条件 |
 | [iOS 内存泄漏与无用对象排查](ios/memory-leak-diagnosis.md) | 预期释放时机、Allocations 分代筛选、Memory Graph 强引用追踪、分配调用栈与 Leaks，以及修改后的复测 |

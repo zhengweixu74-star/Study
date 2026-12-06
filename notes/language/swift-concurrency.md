@@ -7,6 +7,8 @@
 ## 本文目录
 
 - [async/await 与回调接口](#asyncawait-与回调接口)
+  - [协作线程池与阻塞导致的死锁](#协作线程池与阻塞导致的死锁)
+  - [用 withCheckedContinuation 包装回调接口](#用-withcheckedcontinuation-包装回调接口)
 - [actor 的默认隔离与重入](#actor-的默认隔离与重入)
   - [外部访问与非隔离成员](#外部访问与非隔离成员)
   - [重入与挂起后的状态检查](#重入与挂起后的状态检查)
@@ -56,6 +58,64 @@ print(comments.count)
 ```
 
 任务在 `await` 处挂起时，线程被释放去执行其他工作；`DispatchSemaphore.wait()` 等待时，调用线程阻塞，期间不能执行其他代码。挂起与恢复的过程见[任务挂起与线程释放](#任务挂起与线程释放)。
+
+### 协作线程池与阻塞导致的死锁
+
+协作线程池是 Swift 并发运行时用来执行任务的一组线程。协作线程池的线程数量大约等于设备的 CPU 核心数，并且在线程被阻塞时不会增加新线程。GCD 的全局并发队列在线程阻塞时会创建新线程补充，协作线程池不这样做：Swift 并发假设任务在等待时挂起并让出线程，而不是占着线程阻塞。
+
+所以在 Swift 并发的任务里阻塞线程，会减少整个池子可用的线程。设备只有 2 条协作线程时：
+
+```swift
+// 两个任务都阻塞在信号量上
+for _ in 0..<2 {
+    Task {
+        let semaphore = DispatchSemaphore(value: 0)
+        loadData { _ in semaphore.signal() }   // 回调也需要协作线程执行
+        semaphore.wait()                        // 阻塞当前协作线程
+    }
+}
+```
+
+两个任务各占一条协作线程并阻塞在 `wait()` 上。`loadData` 的回调如果也需要协作线程执行，就没有线程可用，`signal()` 永远不会被调用，两个任务永久卡住。改用 `await` 时，任务在等待期间挂起并让出线程，回调所在的工作就能拿到线程继续执行。
+
+因此在 async 函数中不要调用 `DispatchSemaphore.wait()`、`group.wait()` 或其他阻塞接口，改用 `await`。
+
+### 用 withCheckedContinuation 包装回调接口
+
+`await` 只能等待 async 函数。回调接口不是 async 函数，async 代码无法直接 `await` 它。`withCheckedContinuation` 把回调接口包装成 async 函数：
+
+```swift
+// 已有的回调接口
+func loadImage(completion: @escaping (UIImage?) -> Void)
+
+// 包装成 async 函数
+func loadImage() async -> UIImage? {
+    await withCheckedContinuation { continuation in
+        loadImage { image in
+            continuation.resume(returning: image)
+        }
+    }
+}
+
+func showAvatar() async {
+    let image = await loadImage()   // 等待期间释放线程
+    imageView.image = image         // image 到达后从这里继续
+}
+```
+
+执行顺序：`showAvatar()` 执行到 `await loadImage()` → `withCheckedContinuation` 创建 continuation 并挂起 `showAvatar()`，释放当前线程 → 闭包调用回调接口 `loadImage(completion:)` → 图片加载完成，回调执行 `continuation.resume(returning: image)` → 运行时安排 `showAvatar()` 从 `await` 处继续，`image` 作为 `await loadImage()` 的返回值。
+
+包装带来两个结果：等待期间线程被释放，不像信号量那样阻塞线程；`image` 像普通返回值一样取得，后续代码写在下一行，调用方 `await showAvatar()` 返回时图片一定已经设置好。
+
+三个包装接口的区别：
+
+| 接口 | 用途 |
+| --- | --- |
+| `withCheckedContinuation` | 回调不返回错误；运行时检查 `resume` 的调用次数 |
+| `withCheckedThrowingContinuation` | 回调可能返回错误，在回调中调用 `continuation.resume(throwing: error)` |
+| `withUnsafeContinuation` | 不做检查，开销略小 |
+
+Checked 版本的检查行为：`resume` 被调用两次时程序崩溃；continuation 被释放时还没调用过 `resume`，运行时在控制台打印警告，提示有一个任务永久挂起。一般代码用 Checked 版本。
 
 ## actor 的默认隔离与重入
 

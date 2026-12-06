@@ -14,6 +14,8 @@
   - [cornerRadius 与 masksToBounds 的职责](#cornerradius-与-maskstobounds-的职责)
   - [clipsToBounds 与 masksToBounds 的关系](#clipstobounds-与-maskstobounds-的关系)
   - [离屏渲染的含义与常见场景](#离屏渲染的含义与常见场景)
+  - [先合成再加工的原因：逐层加工会让底层颜色透出来](#先合成再加工的原因逐层加工会让底层颜色透出来)
+  - [mask 为什么总是触发离屏渲染](#mask-为什么总是触发离屏渲染)
   - [shouldRasterize 与位图缓存](#shouldrasterize-与位图缓存)
   - [静态图片的圆角预处理](#静态图片的圆角预处理)
   - [shadowPath 与圆角阴影的组合](#shadowpath-与圆角阴影的组合)
@@ -233,6 +235,65 @@ imageView.clipsToBounds = true
 合成指按层级、位置和透明度把多个图像组合为一个结果。例如组透明度先把重叠的子图层合成一张图，再对整张图应用一次透明度；逐个设置子图层透明度时，重叠区域会叠加两次半透明，颜色与组透明度的结果不同。因此关闭组透明度会改变外观，不能直接替代组透明度。只设置 `alpha < 1` 或 `opacity < 1` 时，是否发生离屏绘制，还取决于上表中的其他条件。
 
 `draw(_:)` 和图像绘制接口在 CPU 上生成图像，与本节讨论的 Core Animation GPU 离屏绘制属于不同阶段。视图实现 `draw(_:)`，只说明视图在 CPU 上绘制内容；是否触发 GPU 离屏绘制，仍取决于上表中的图层效果。
+
+### 先合成再加工的原因：逐层加工会让底层颜色透出来
+
+GPU 按画家算法绘制图层：从后往前，先画父图层，再画子图层，每一层的像素直接覆盖写入帧缓冲区。帧缓冲区是 GPU 存放下一帧屏幕画面的一块显存，屏幕刷新时显示器从帧缓冲区读取像素。一层画完后，帧缓冲区里只有合成到当前为止的结果，没有单独保留这一层的像素。
+
+GPU 画一个图层时按下面的公式逐像素计算，两个输入都现成可读：
+
+> 新像素 = 源像素 × 源 alpha + 帧缓冲区原像素 × (1 − 源 alpha)
+
+源像素来自图层的纹理或 `backgroundColor`；纹理是存放在显存里的一张位图，图层的 `contents` 图片会被上传成纹理。帧缓冲区原像素是前面图层已经画好的结果。所以普通绘制不需要额外缓冲区。
+
+圆角裁剪和 mask 要求对“父图层加上全部子图层”的合成结果做一次加工。GPU 逐层加工会得到错误的边缘颜色，原因是抗锯齿。抗锯齿指圆弧只覆盖了边缘像素的一部分时，GPU 按覆盖比例混合图层颜色和背后已有的颜色，让边缘看起来平滑。
+
+举例说明误差：屏幕背景是白色，`containerView` 是红色，子视图 `avatarView` 在这个位置是蓝色并完全盖住 `containerView`，圆弧覆盖这个边缘像素的 50%。
+
+| 做法 | 计算过程 | 结果 |
+| --- | --- | --- |
+| 先合成再裁剪 | 两层合成后是纯蓝，再按 50% 覆盖率与白色背景混合 | 50% 蓝 + 50% 白 |
+| 逐层裁剪 | 画 `containerView` 得到 50% 红 + 50% 白，再按 50% 覆盖率混合 `avatarView` | 50% 蓝 + 25% 红 + 25% 白 |
+
+逐层裁剪让 `containerView` 的红色从圆角边缘透出来，图层越多透出的颜色越多。原因是“按覆盖比例混合”只能对最终合成结果做一次，逐层裁剪时每画一层就混合一次。
+
+要得到正确结果，GPU 必须先拿到不带裁剪的合成结果，再统一做一次抗锯齿裁剪。帧缓冲区里已经有背景内容，合成结果只能画在另一块缓冲区里，这块缓冲区就是离屏缓冲区。
+
+裁剪范围内只有一层内容时，逐层裁剪只混合一次，边缘结果正确，Core Animation 直接在帧缓冲区里裁剪。只设置了 `backgroundColor` 的图层，以及只有 `contents` 图片、没有子图层和背景色的 `UIImageView`，都属于这种情况。
+
+### mask 为什么总是触发离屏渲染
+
+`layer.mask` 是另一个 `CALayer`。GPU 只读取 mask 图层每个像素的 alpha 值，mask 的颜色不参与计算。带 mask 时的像素公式多了第三个输入：
+
+> 新像素 = 源像素 × 源 alpha × mask alpha + 帧缓冲区原像素 × (1 − 源 alpha × mask alpha)
+
+mask 触发离屏渲染有两个原因，第一个与圆角相同：mask 的 alpha 要作用在图层树的合成结果上。圆角只在边缘的少数像素出现部分覆盖，mask 的 alpha 可以是 0 到 1 之间的任意值并覆盖整个区域，所以逐层乘 alpha 的误差会扩展到整片区域。
+
+第二个原因是 mask 自身的 alpha 可能要先算出来。mask 图层可以有 `contents` 图片、`backgroundColor`、子图层，也可以是需要光栅化路径的 `CAShapeLayer`。光栅化指把路径或图层描述转换成一格一格的像素。
+
+```swift
+// mask 只有一个图层：圆内 alpha = 1，圆外 alpha = 0
+let circle = CAShapeLayer()
+circle.path = UIBezierPath(ovalIn: containerView.bounds).cgPath
+containerView.layer.mask = circle
+
+// 给 mask 图层加一个子图层，mask 变成一棵图层树
+let bar = CALayer()
+bar.frame = CGRect(x: 0, y: 4, width: containerView.bounds.width, height: 22)
+bar.backgroundColor = UIColor.black.withAlphaComponent(0.5).cgColor
+circle.addSublayer(bar)
+```
+
+`containerView.layer.mask = circle` 后，`circle` 显示的区域 alpha 为 1，`bar` 覆盖的区域 alpha 为 0.5，其余区域 alpha 为 0。单个纹理里只有其中一层的 alpha，GPU 要先把 `circle` 和 `bar` 按混合公式叠起来，才能得到每个像素的 mask alpha。帧缓冲区的每个像素只有一个位置，把 mask 画进帧缓冲区会覆盖掉后面混合要用的“帧缓冲区原像素”，所以 GPU 把 mask 画进单独的缓冲区，得到一张 alpha 图，再按坐标读取。
+
+因此 mask 一侧需要几次离屏绘制，取决于 mask 的结构：
+
+| mask 的结构 | mask 一侧是否需要单独的 alpha 图 |
+| --- | --- |
+| 只有 `contents` 图片，没有子图层和路径 | 不需要，图片已经是纹理，GPU 直接读取纹理的 alpha |
+| 带子图层，或者是 `CAShapeLayer` | 需要，先把 mask 图层树画进单独的缓冲区 |
+
+被遮罩一侧的内容无论如何都要先合成再统一乘 mask alpha，所以设置 `mask` 的图层在模拟器的 Color Off-screen Rendered 中总是显示为黄色。
 
 ### shouldRasterize 与位图缓存
 
