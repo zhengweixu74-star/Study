@@ -2,7 +2,7 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 73 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 74 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
@@ -12,7 +12,7 @@
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
-| [软件设计与工程工具](#软件设计与工程工具) | 5 |
+| [软件设计与工程工具](#软件设计与工程工具) | 6 |
 | [网络与存储](#网络与存储) | 15 |
 | [实验与统计](#实验与统计) | 1 |
 | [AI 辅助开发](#ai-辅助开发) | 2 |
@@ -74,8 +74,9 @@
 | --- | --- |
 | [设计模式与 Swift 实践](engineering/design-patterns.md) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者模式及 Swift 示例 |
 | [Xcode 工程管理与自动化测试](engineering/xcode-and-testing.md) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化；XCTest、Swift Testing、测试计划、UI 测试与设备端 Driver |
-| [CocoaPods、Podfile 与依赖管理](engineering/cocoapods-and-podfile.md) | Ruby DSL、依赖声明与版本范围、Molinillo 与 Xcodeproj、锁文件、YAML、Gemfile，以及用 Python 读取 Podfile |
+| [CocoaPods、Podfile 与依赖管理](engineering/cocoapods-and-podfile.md) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、公共 Specs 仓库与 trunk、Molinillo 与 Xcodeproj、锁文件、YAML、Gemfile，以及用 Python 读取 Podfile |
 | [iOS 组件化：职责、接口与依赖](engineering/ios-modularization.md) | 组件边界、协议协作、模块与仓库、SDK 与 API、源码与二进制交付、XCFramework、Swift Package／Framework／CocoaPods 的用途，以及收益和维护成本 |
+| [SDK 接口设计、版本兼容与二进制分发](engineering/sdk-interface-and-distribution.md) | SDK 初始化流程、回调线程约定与错误码；语义化版本号、源码兼容与二进制兼容、符号与方法签名；ABI 稳定与模块稳定、BUILD_LIBRARY_FOR_DISTRIBUTION、.swiftinterface、库演进与 @frozen、@unknown default；SDK 二进制产物的集成问题；Git tag、Package.swift 与 binaryTarget、CocoaPods 与 SPM 对比 |
 | [Gradle 构建脚本与 .kts 文件](engineering/gradle-build-scripts.md) | 构建脚本、.kt 与 .kts 的区别，以及 Groovy 与 Kotlin 两种写法 |
 
 ## 网络与存储

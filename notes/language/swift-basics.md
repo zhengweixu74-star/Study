@@ -106,7 +106,7 @@ case .failure(let message):
 }
 ```
 
-switch 必须覆盖所有可能情况。对于上面的自定义枚举，遗漏情况且没有 default 时，编译器会报告错误。以后新增情况时，没有 default 的相关 switch 也能提示需要补充处理。在 `case .success(let content)` 中，Swift 取出 `.success` 已经携带的字符串，赋给局部常量 `content`。这一步只是取值，不会重新创建结果或解码数据。`content` 这个名称由调用方自己起，改名不影响取值。
+switch 必须覆盖所有可能情况。对于上面的自定义枚举，遗漏情况且没有 default 时，编译器会报告错误。以后新增情况时，没有 default 的相关 switch 也能提示需要补充处理。来自二进制 SDK、可能在新版本中增加情况的枚举，需要 `@unknown default` 分支，见 [@unknown default 与 default](../engineering/sdk-interface-and-distribution.md#unknown-default-与-default)。在 `case .success(let content)` 中，Swift 取出 `.success` 已经携带的字符串，赋给局部常量 `content`。这一步只是取值，不会重新创建结果或解码数据。`content` 这个名称由调用方自己起，改名不影响取值。
 
 Swift 标准库的 `Result<Success, Failure>` 用 `.success(Success)` 和 `.failure(Failure)` 表示成功或失败，其中 `Failure` 必须遵循 `Error` 协议。`Result` 值本身和成功时携带的值是两层：`Result<String, SomeError>` 是结果类型，匹配 `.success(let text)` 取出值后，`text` 的类型才是 `String`。这里的 `SomeError` 表示调用方定义的、遵循 `Error` 的错误类型。网络响应中的应用见 [Alamofire：请求与响应模型](../network-and-storage/network-and-proxy.md#alamofire请求与响应模型)。
 

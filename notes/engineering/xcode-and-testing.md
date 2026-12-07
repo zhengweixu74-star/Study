@@ -12,7 +12,6 @@
 - [工程与构建](#工程与构建)
   - [Target、模块与构建产物](#target模块与构建产物)
   - [构建设置与 Debug／Release](#构建设置与-debugrelease)
-  - [podspec 与源码范围](#podspec-与源码范围)
   - [iOS JoJo 工程磁盘清理规则](#ios-jojo-工程磁盘清理规则)
   - [Bazel、编译器与链接器](#bazel编译器与链接器)
   - [编译、链接、嵌入与装载](#编译链接嵌入与装载)
@@ -155,20 +154,6 @@ MathKit 是模块名，Add.swift 是源文件名，add 是函数名；`public` �
 
 Build Configuration 是一组构建设置的名字，例如 Debug、Release。通常 Debug 偏向调试，Release 偏向运行效率；优化级别等实际行为由该配置下各项设置的值决定，与配置的名字无关。
 
-### podspec 与源码范围
-
-`podspec` 是 CocoaPods 的库描述文件，使用 Ruby 语法编写。CocoaPods 是 iOS 常用的依赖管理工具。podspec 可以描述库的名称、版本、源码规则、依赖，以及支持的平台和最低系统版本。
-
-下面用 `source_files` 指定源码范围：
-
-```ruby
-s.source_files = 'Sources/**/*.swift'
-```
-
-`s` 是 podspec 的配置对象。`Sources/**/*.swift` 匹配 `Sources` 目录及其子目录中的 Swift 文件。只有被 `source_files` 等源码规则匹配到的文件才参与编译，磁盘上的其他文件不在编译范围内。修改源码规则后，需要检查实际匹配到的文件集合。
-
-Podfile 的执行方式、依赖解析、锁文件和工具版本管理，见[CocoaPods、Podfile 与依赖管理](cocoapods-and-podfile.md)。
-
 ### iOS JoJo 工程磁盘清理规则
 
 - 处理任意 iOS 项目的磁盘清理时，默认按 JoJo 工程处理；清理前必须停止 Xcode、XcodeMate、MBox/JoJo 的 install、index 和 build 任务，并先用 `df -h /System/Volumes/Data`、`du -sh <候选目录>` 记录空间，只删除已核实用途的精确目录。
@@ -214,6 +199,8 @@ Xcode 的 `Dead Code Stripping` 设置对应 `DEAD_CODE_STRIPPING`。设为 `YES
 例如，保留入口沿引用关系到达 A，A 再引用 B；另有 C 引用 D。如果没有任何保留入口通向 C 或 D，且不存在导出或显式保留等条件，C 和 D 才可能被裁剪。即使 C 与 D 互相引用，两者也可以一起被裁剪，因为是否保留取决于能否从保留入口到达。
 
 用运行时开关关闭某个功能后，功能代码通常仍留在产物中：开关值要到运行时才能确定，链接器在构建阶段只能保留这条执行路径。动态调用、初始化入口和运行时所需的类型或方法描述也可能让代码被保留。因此，搜索源码中的直接调用次数，无法判断最终包是否包含某段实现。
+
+Objective-C 分类所在的目标文件常常不被按需提取。分类（Category）是给已有类追加方法的语法，例如给 `NSString` 追加 `ads_md5`。调用方的 `[@"abc" ads_md5]` 被编译成 `objc_msgSend(@"abc", @selector(ads_md5))`：调用方目标文件只记录对 `objc_msgSend` 的引用和方法名字符串，方法名字符串不是链接器解析的符号。分类所在的目标文件也不定义新的类符号，`NSString` 的类符号由 Foundation 提供。链接器在静态库中找不到“需要这个目标文件”的符号，于是不提取它；运行时 `objc_msgSend` 在 `NSString` 的方法列表中找不到 `ads_md5`，抛出 `unrecognized selector` 异常。直接使用类时，调用方会引用 `_OBJC_CLASS_$_类名` 这样的类符号，定义该类的目标文件因此被提取。
 
 `-all_load` 要求装入静态归档中的全部目标文件；`-force_load` 针对指定归档执行类似提取；`-ObjC` 会使包含 Objective-C 类或分类实现的目标文件被提取。这些选项只扩大目标文件的提取范围；提取之后，链接器仍可能继续裁剪。最终保留哪些内容，还受初始化代码、运行时元数据和显式保留规则影响。
 

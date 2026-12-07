@@ -7,6 +7,8 @@
 - [工具与配置文件的职责](#工具与配置文件的职责)
 - [Podfile 的 Ruby 代码与对象上下文](#podfile-的-ruby-代码与对象上下文)
 - [依赖声明与版本范围](#依赖声明与版本范围)
+- [podspec：源码、二进制与资源](#podspec源码二进制与资源)
+- [公共 Specs 仓库、trunk 与 CDN](#公共-specs-仓库trunk-与-cdn)
 - [Molinillo 解析依赖与 Xcodeproj 集成工程](#molinillo-解析依赖与-xcodeproj-集成工程)
 - [Podfile.lock 与安装、更新](#podfilelock-与安装更新)
 - [YAML 与锁文件中的数据](#yaml-与锁文件中的数据)
@@ -24,7 +26,7 @@ CocoaPods 是用于管理 iOS 等 Apple 平台项目依赖的工具，主要使�
 | `Gemfile` | 当前开发环境需要哪些 Ruby 软件包及版本要求，例如 CocoaPods 工具 |
 | `Gemfile.lock` | Bundler 已确定的 Ruby 软件包版本及相关记录 |
 
-target 是 Xcode 中描述一个构建目标及其配置的单位，例如一个应用或测试目标。Podfile 中的 target 声明用于组织该目标的依赖配置。库作者还通过 podspec 描述库的源码范围、依赖和平台要求，具体见[podspec 与源码范围](xcode-and-testing.md#podspec-与源码范围)。
+target 是 Xcode 中描述一个构建目标及其配置的单位，例如一个应用或测试目标。Podfile 中的 target 声明用于组织该目标的依赖配置。库作者还通过 podspec 描述库的源码范围、依赖和平台要求，具体见下文 [podspec：源码、二进制与资源](#podspec源码二进制与资源)。
 
 ## Podfile 的 Ruby 代码与对象上下文
 
@@ -67,6 +69,50 @@ end
 | `'5.9.1'` | 固定为 `5.9.1` | 不自动改为其他版本 |
 
 上表只考虑普通正式版本，预发布版本另有选择规则。`'~> 5.9'` 没有写出 `< 6.0`；按 Ruby 的版本要求规则，`~>` 加上两段版本号 `5.9`，就表示上界为 `< 6.0`。
+
+## podspec：源码、二进制与资源
+
+podspec 是库作者编写的库描述文件，使用 Ruby 语法。podspec 描述库的名称、版本、下载地址、源码或二进制文件、资源、依赖，以及支持的平台和最低系统版本。
+
+```ruby
+Pod::Spec.new do |s|
+  s.name     = 'AdSDK'
+  s.version  = '2.3.5'
+  s.platform = :ios, '13.0'
+  s.source   = { :http => 'https://example.com/AdSDK-2.3.5.zip' }
+
+  s.vendored_frameworks = 'AdSDK.xcframework'
+  s.resource_bundles    = { 'AdSDK' => ['Resources/*'] }
+  s.dependency 'AFNetworking', '~> 4.0'
+  s.pod_target_xcconfig = { 'OTHER_LDFLAGS' => '-ObjC' }
+end
+```
+
+`s` 是 podspec 的配置对象。`source` 只说明去哪里下载：开源库通常写 Git 仓库地址和 tag，例如 `{ :git => '仓库地址', :tag => '2.3.5' }`；闭源库通常写 zip 包地址。下载内容中的每个文件做什么用，由下表中的其他字段说明：
+
+| 字段 | 含义 | CocoaPods 的处理 |
+| --- | --- | --- |
+| `source_files` | 这些文件是源码，例如 `'Sources/**/*.swift'` | 在 Pods 工程中为库建立 target 并编译 |
+| `vendored_frameworks`／`vendored_libraries` | 这些文件是已经编译好的 framework 或 `.a` | 不编译，只配置链接；动态库还要复制进 App 包 |
+| `resource_bundles` | 这些文件是资源 | 打包成 `.bundle` 放进 App 包 |
+| `dependency` | 本库依赖的其他 pod | 一起参与依赖解析和安装 |
+| `pod_target_xcconfig` | 本库需要的构建设置 | 写入工程配置，例如自动添加 `-ObjC` |
+
+下载内容中没有被任何字段匹配的文件，例如示例工程和 README，不进入 App。`Sources/**/*.swift` 匹配 `Sources` 目录及其子目录中的 Swift 文件；只有被源码规则匹配到的文件参与编译，修改规则后需要检查实际匹配到的文件集合。
+
+大多数开源 pod 以源码分发，所以 `pod install` 生成的 Pods 工程需要在 Xcode 构建时先编译这些库，再与 App 链接。源码分发让调用方按自己的 CPU 架构、最低系统版本、Debug／Release 配置和编译器版本现场编译，并且可以在库源码中调试。商业闭源 SDK 通常用 `vendored_frameworks` 交付二进制。
+
+## 公共 Specs 仓库、trunk 与 CDN
+
+CocoaPods 的公开库通过三个部分发布和查询：
+
+| 名称 | 作用 |
+| --- | --- |
+| trunk | 发布服务。库作者执行 `pod trunk push AdSDK.podspec`，trunk 校验 podspec 后把它写进 Specs 仓库 |
+| Specs 仓库 | 公共索引，保存所有公开库每个版本的 podspec |
+| CDN | `pod install` 查询 podspec 时实际访问的下载服务 |
+
+发布流程是：库作者执行 `pod trunk push` → trunk 校验 podspec → podspec 写入 Specs 仓库 → 调用方执行 `pod install` 时通过 CDN 查询到新版本。按 CocoaPods 官方 2024 年公布的计划，trunk 从 2026 年 12 月起变为只读，不再接受新的 podspec 发布，已发布的版本仍可安装。新版本库因此更多改用 Swift Package Manager 分发，或者发布到团队自建的私有 Specs 仓库。
 
 ## Molinillo 解析依赖与 Xcodeproj 集成工程
 
