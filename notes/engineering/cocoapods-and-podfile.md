@@ -8,7 +8,10 @@
 - [Podfile 的 Ruby 代码与对象上下文](#podfile-的-ruby-代码与对象上下文)
 - [依赖声明与版本范围](#依赖声明与版本范围)
 - [podspec：源码、二进制与资源](#podspec源码二进制与资源)
+- [subspec：Pod 内部的子模块](#subspecpod-内部的子模块)
+- [podspec 的编译设置](#podspec-的编译设置)
 - [公共 Specs 仓库、trunk 与 CDN](#公共-specs-仓库trunk-与-cdn)
+- [依赖来源：Specs 仓库与外部来源](#依赖来源specs-仓库与外部来源)
 - [Molinillo 解析依赖与 Xcodeproj 集成工程](#molinillo-解析依赖与-xcodeproj-集成工程)
 - [Podfile.lock 与安装、更新](#podfilelock-与安装更新)
 - [YAML 与锁文件中的数据](#yaml-与锁文件中的数据)
@@ -23,10 +26,11 @@ CocoaPods 是用于管理 iOS 等 Apple 平台项目依赖的工具，主要使�
 | --- | --- |
 | `Podfile` | 应用各个 target 需要哪些 pod，以及允许的版本、来源和集成配置 |
 | `Podfile.lock` | CocoaPods 已确定的依赖版本及相关记录 |
+| podspec | 一个库自身的名称、版本、源码范围、资源和依赖，由库作者编写 |
 | `Gemfile` | 当前开发环境需要哪些 Ruby 软件包及版本要求，例如 CocoaPods 工具 |
 | `Gemfile.lock` | Bundler 已确定的 Ruby 软件包版本及相关记录 |
 
-target 是 Xcode 中描述一个构建目标及其配置的单位，例如一个应用或测试目标。Podfile 中的 target 声明用于组织该目标的依赖配置。库作者还通过 podspec 描述库的源码范围、依赖和平台要求，具体见下文 [podspec：源码、二进制与资源](#podspec源码二进制与资源)。
+target 是 Xcode 中描述一个构建目标及其配置的单位，例如一个应用或测试目标。Podfile 中的 target 声明用于组织该目标的依赖配置。podspec 的字段见下文 [podspec：源码、二进制与资源](#podspec源码二进制与资源)。
 
 ## Podfile 的 Ruby 代码与对象上下文
 
@@ -96,11 +100,146 @@ end
 | `vendored_frameworks`／`vendored_libraries` | 这些文件是已经编译好的 framework 或 `.a` | 不编译，只配置链接；动态库还要复制进 App 包 |
 | `resource_bundles` | 这些文件是资源 | 打包成 `.bundle` 放进 App 包 |
 | `dependency` | 本库依赖的其他 pod | 一起参与依赖解析和安装 |
-| `pod_target_xcconfig` | 本库需要的构建设置 | 写入工程配置，例如自动添加 `-ObjC` |
+| `pod_target_xcconfig` | 本库需要的构建设置 | 写入工程配置，例如自动添加 `-ObjC`；其他编译设置见下文 [podspec 的编译设置](#podspec-的编译设置) |
 
 下载内容中没有被任何字段匹配的文件，例如示例工程和 README，不进入 App。`Sources/**/*.swift` 匹配 `Sources` 目录及其子目录中的 Swift 文件；只有被源码规则匹配到的文件参与编译，修改规则后需要检查实际匹配到的文件集合。
 
 大多数开源 pod 以源码分发，所以 `pod install` 生成的 Pods 工程需要在 Xcode 构建时先编译这些库，再与 App 链接。源码分发让调用方按自己的 CPU 架构、最低系统版本、Debug／Release 配置和编译器版本现场编译，并且可以在库源码中调试。商业闭源 SDK 通常用 `vendored_frameworks` 交付二进制。
+
+## subspec：Pod 内部的子模块
+
+subspec 是 podspec 文件内部的一段声明，描述这个 Pod 的一个子模块。调用方通过 subspec 只集成一个 Pod 的一部分。
+
+```ruby
+Pod::Spec.new do |s|
+  s.name    = 'ImageKit'
+  s.version = '1.2.0'
+
+  s.subspec 'Core' do |ss|
+    ss.source_files = 'Core/**/*.swift'
+  end
+
+  s.subspec 'GIF' do |ss|
+    ss.source_files = 'GIF/**/*.swift'
+    ss.frameworks   = 'ImageIO'
+    ss.dependency 'ImageKit/Core'
+  end
+
+  s.subspec 'WebP' do |ss|
+    ss.source_files = 'WebP/**/*.swift'
+    ss.dependency 'ImageKit/Core'
+    ss.dependency 'libwebp'
+  end
+end
+```
+
+`ImageKit` 是一个 Pod，只有一个 podspec 文件和一个版本号 1.2.0。`Core`、`GIF`、`WebP` 是 `ImageKit` 的三个 subspec。引用 subspec 的写法是“Pod 名/subspec 名”，例如 `ImageKit/GIF`。
+
+| | podspec | subspec |
+| --- | --- | --- |
+| 形态 | 一个独立文件 | podspec 中的一个 `s.subspec '名字' do ... end` 代码块 |
+| 描述对象 | 整个 Pod | Pod 的一部分 |
+| 版本号 | 由 `s.version` 声明 | 沿用所属 Pod 的版本号 |
+| 可声明的内容 | 名称、版本、下载地址、源码、资源、依赖、编译设置 | 源码、资源、依赖和大部分编译设置 |
+
+顶层 `s` 上声明的源码、依赖和编译设置对每个 subspec 都生效。subspec 能声明哪些编译设置，见下文 [编译设置在 subspec 中的作用范围](#编译设置在-subspec-中的作用范围)。
+
+Podfile 有两种写法选用 subspec：
+
+```ruby
+pod 'ImageKit/GIF'                              # 写法一：选用一个 subspec
+pod 'ImageKit', :subspecs => ['GIF', 'WebP']    # 写法二：选用多个 subspec
+```
+
+采用写法一时，CocoaPods 集成 `GIF` 和 `GIF` 依赖的 `Core`；`WebP` 目录下的源码不参与编译，`libwebp` 也不安装。采用写法二时，CocoaPods 集成 `GIF`、`WebP` 和 `Core`，并安装 `libwebp`。
+
+Podfile 只写 `pod 'ImageKit'` 时，CocoaPods 集成全部 subspec。podspec 用 `s.default_subspecs = 'Core'` 指定默认子集后，`pod 'ImageKit'` 只集成 `Core`。
+
+一个 Pod 被选中的所有 subspec 合并成一个编译目标，产出一个模块。无论选用了哪些 subspec，调用方代码都写 `import ImageKit`。
+
+## podspec 的编译设置
+
+podspec 的编译设置是一组属性，这些属性决定编译器和链接器怎样处理这个 Pod 的源码。
+
+### 语言版本与最低系统版本
+
+| 属性 | 作用 | 示例 |
+| --- | --- | --- |
+| `swift_version` | 指定用哪个 Swift 语言版本编译这个 Pod | `s.swift_version = '5.0'` |
+| `ios.deployment_target` | 指定这个 Pod 支持的最低 iOS 版本 | `s.ios.deployment_target = '13.0'` |
+
+`s.platform = :ios, '13.0'` 同时声明两件事：这个 Pod 只支持 iOS，最低版本是 13.0。`s.ios.deployment_target = '13.0'` 只声明 iOS 上的最低版本，podspec 还可以用 `s.osx.deployment_target` 等属性声明其他平台。
+
+### pod_target_xcconfig 与 user_target_xcconfig
+
+build setting 是 Xcode 的一个键值对，每个键控制编译器或链接器的一个行为，常见的键见 [构建设置与 Debug／Release](xcode-and-testing.md#构建设置与-debugrelease)。`pod_target_xcconfig` 接收一组 build setting，CocoaPods 把这组键值写进这个 Pod 的构建配置。
+
+| 键 | 作用 |
+| --- | --- |
+| `SWIFT_ACTIVE_COMPILATION_CONDITIONS` | 定义 Swift 条件编译标记，Swift 代码用 `#if 标记名` 判断 |
+| `GCC_PREPROCESSOR_DEFINITIONS` | 定义 C 和 Objective-C 的预处理宏，Objective-C 代码用 `#if 宏名` 判断 |
+| `OTHER_LDFLAGS` | 给链接器追加参数，例如 `-ObjC`，原因见 [静态库的目标文件提取与代码裁剪](xcode-and-testing.md#静态库的目标文件提取与代码裁剪) |
+| `CLANG_ENABLE_OBJC_WEAK` | 允许手动管理引用计数的 Objective-C 文件使用 `__weak` |
+
+一个开关要同时对 Swift 文件和 Objective-C 文件生效时，前两个键成对出现：
+
+```ruby
+s.pod_target_xcconfig = {
+  'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) PREMIUM',
+  'GCC_PREPROCESSOR_DEFINITIONS'        => '$(inherited) PREMIUM=1'
+}
+```
+
+这段配置生效后，这个 Pod 的 Swift 文件中 `#if PREMIUM` 分支参与编译，Objective-C 文件中 `#if PREMIUM` 的判断结果为真。`$(inherited)` 表示保留上层配置已有的值，再追加新值；省略 `$(inherited)` 时，新值覆盖上层配置的值。
+
+`user_target_xcconfig` 把 build setting 写进集成这个 Pod 的 App target，影响范围是整个 App。两个 Pod 对同一个键写入不同的值时，CocoaPods 报告冲突。只影响 Pod 自身的设置写在 `pod_target_xcconfig` 中。
+
+### 编译器参数与 ARC
+
+ARC（自动引用计数）是编译器自动插入 retain 和 release 调用的内存管理方式；关闭 ARC 的文件由开发者手动书写这些调用。
+
+| 属性 | 作用 | 示例 |
+| --- | --- | --- |
+| `requires_arc` | 声明源文件是否使用 ARC，默认 `true` | `ss.requires_arc = false` |
+| `compiler_flags` | 给源文件追加编译器命令行参数 | `ss.compiler_flags = '-Wno-deprecated-declarations'` |
+
+`requires_arc = false` 时，CocoaPods 给对应的源文件加上编译参数 `-fno-objc-arc`。`requires_arc` 也可以写成文件匹配规则，例如 `s.requires_arc = 'Classes/ARC/**/*.m'` 表示只有匹配到的文件使用 ARC。
+
+### 系统库与预编译库的链接
+
+| 属性 | 作用 | 示例 |
+| --- | --- | --- |
+| `frameworks` | 链接系统 framework | `s.frameworks = 'Photos', 'ImageIO'` |
+| `weak_frameworks` | 弱链接系统 framework | `s.weak_frameworks = 'MetalKit'` |
+| `libraries` | 链接系统库，名称省略 `lib` 前缀 | `s.libraries = 'z', 'sqlite3'` 链接 `libz` 和 `libsqlite3` |
+| `vendored_frameworks`／`vendored_libraries` | 链接 Pod 自带的预编译 framework 或 `.a` | `s.vendored_frameworks = 'AdSDK.xcframework'` |
+| `static_framework` | 声明这个 Pod 按静态 framework 构建 | `s.static_framework = true` |
+
+弱链接是指 App 启动时允许这个 framework 不存在。运行 App 的系统版本缺少被弱链接的 framework 时，App 仍能启动，framework 中的符号地址为空，代码在使用前需要先判断系统版本。普通链接的 framework 不存在时，App 在启动阶段终止。
+
+`use_frameworks!` 是 Podfile 的指令，让 CocoaPods 把每个 Pod 构建成 framework，默认是动态 framework。`static_framework = true` 让这个 Pod 在 `use_frameworks!` 生效时仍按静态方式链接。两种链接方式的区别见 [静态链接与动态链接的取舍](xcode-and-testing.md#静态链接与动态链接的取舍)。
+
+### 头文件与模块
+
+| 属性 | 作用 |
+| --- | --- |
+| `public_header_files` | 指定哪些头文件对其他 Pod 可见；不写时，`source_files` 匹配到的头文件全部可见 |
+| `private_header_files` | 指定哪些头文件只在 Pod 内部可见 |
+| `module_map` | 指定自定义的 module map 文件 |
+| `module_name` | 指定 `import` 时使用的模块名，默认与 Pod 名相同 |
+
+module map 是描述一个模块包含哪些头文件的文本文件。Swift 代码 `import` 一个 Objective-C 模块时，编译器读取 module map 找到头文件。Pod 构建为 framework，或 Podfile 启用 `use_modular_headers!` 时，CocoaPods 自动为 Pod 生成 module map。
+
+### 编译设置在 subspec 中的作用范围
+
+subspec 的定义见上文 [subspec：Pod 内部的子模块](#subspecpod-内部的子模块)。
+
+- subspec 可以声明：`pod_target_xcconfig`、`compiler_flags`、`requires_arc`、`frameworks`、`weak_frameworks`、`libraries` 和头文件属性。
+- 只能在 podspec 顶层声明：`swift_version`、`static_framework`，以及 `name`、`version`、`source`。
+- `compiler_flags` 和 `requires_arc` 只作用于所在 subspec 的源文件。
+- `pod_target_xcconfig` 作用于整个 Pod：被选中的所有 subspec 合并成一个编译目标，各 subspec 的 `pod_target_xcconfig` 也合并到这个编译目标上。
+
+例如 `GIF` subspec 声明了 `pod_target_xcconfig = { 'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => 'GIF' }`。调用方选用 `GIF` 后，`Core` 目录下的 Swift 文件中 `#if GIF` 分支同样参与编译。
 
 ## 公共 Specs 仓库、trunk 与 CDN
 
@@ -113,6 +252,40 @@ CocoaPods 的公开库通过三个部分发布和查询：
 | CDN | `pod install` 查询 podspec 时实际访问的下载服务 |
 
 发布流程是：库作者执行 `pod trunk push` → trunk 校验 podspec → podspec 写入 Specs 仓库 → 调用方执行 `pod install` 时通过 CDN 查询到新版本。按 CocoaPods 官方 2024 年公布的计划，trunk 从 2026 年 12 月起变为只读，不再接受新的 podspec 发布，已发布的版本仍可安装。新版本库因此更多改用 Swift Package Manager 分发，或者发布到团队自建的私有 Specs 仓库。
+
+## 依赖来源：Specs 仓库与外部来源
+
+`pod` 声明除了版本要求，还可以指定 CocoaPods 从哪里取得这个库的 podspec 和文件：
+
+| 写法 | podspec 和文件的来源 | 版本由谁决定 |
+| --- | --- | --- |
+| `pod 'A', '~> 1.0'` | Podfile 用 `source` 列出的 Specs 仓库 | 依赖解析在版本范围内选择 |
+| `pod 'A', :path => '../A'` | 本机目录 `../A` | 该目录中 podspec 的 `version` |
+| `pod 'A', :git => '仓库地址', :branch => 'dev'` | Git 仓库的指定分支，也可以用 `:tag`、`:commit` 指定 | 检出的提交中 podspec 的 `version` |
+
+### source 声明的 Specs 仓库
+
+```ruby
+source 'https://cdn.cocoapods.org/'
+source 'git@example.com:team/specs.git'
+```
+
+`source` 声明一个 Specs 仓库的地址，上例第一行是公共 Specs 仓库，第二行是团队的私有 Specs 仓库。Podfile 没有 `source` 时，CocoaPods 使用公共 Specs 仓库。Podfile 写了任意一条 `source` 后，CocoaPods 只在列出的仓库中查找；项目还需要公开库时，公共 Specs 仓库也要列出。同名的库出现在多个仓库时，CocoaPods 采用排在前面的仓库。
+
+### :path 与 :git 外部来源
+
+`:path` 和 `:git` 称为外部来源。带外部来源的声明让 CocoaPods 跳过 Specs 仓库，直接读取指定位置的 podspec。外部来源对整个依赖图生效：其他库通过 podspec 依赖 A 时，使用的也是 Podfile 指定位置的 A。
+
+假设 Specs 仓库中 A 的最新版本是 2.0.0，库 B 的 podspec 写了 `s.dependency 'A'`，本机 `../A/A.podspec` 的版本是 2.1.0。Podfile 的声明和结果如下：
+
+```ruby
+pod 'B'
+pod 'A', :path => '../A'
+```
+
+CocoaPods 安装本机目录中的 A 2.1.0，B 使用的也是这份 A，Specs 仓库中的 A 2.0.0 不被下载。去掉第二行后，CocoaPods 改为从 Specs 仓库安装 A 2.0.0。
+
+用 `:path` 声明的库称为开发 Pod。CocoaPods 不复制开发 Pod 的源码，Pods 工程直接引用本机目录中的文件。修改源码后重新构建即可生效；增加或删除源文件后需要重新执行 `pod install`，让 Pods 工程更新文件引用。
 
 ## Molinillo 解析依赖与 Xcodeproj 集成工程
 
@@ -151,7 +324,9 @@ Podfile.lock 记录 CocoaPods 已经确定的依赖版本，使后续安装能�
 
 更新仍受 Podfile 的版本要求等条件限制。例如 Podfile 声明 `'~> 5.9'` 时，`pod update Alamofire` 只会在 `< 6.0` 的范围内选择新版本，不会升级到 6.0。锁文件只记录依赖版本；Ruby 工具版本、系统环境或可变的本地依赖等条件仍可能影响结果。
 
-修改 Podfile 后，在下一次成功安装之前，Podfile.lock 可能仍记录旧的结果。锁文件只说明其中记录了哪些版本；当前工作目录是否已按锁文件完成安装，需要另外检查。
+修改 Podfile 后，在下一次成功安装之前，Podfile.lock 可能仍记录旧的结果。
+
+`pod install` 成功后，CocoaPods 把 Podfile.lock 复制一份，保存为 `Pods/Manifest.lock`。`Pods/Manifest.lock` 记录 `Pods` 目录是按哪一份锁文件安装的。Xcode 构建时，CocoaPods 添加的 `[CP] Check Pods Manifest.lock` 脚本比较 Podfile.lock 和 `Pods/Manifest.lock`。两个文件内容不一致时，构建报错 `The sandbox is not in sync with the Podfile.lock`；重新执行 `pod install` 后，两个文件恢复一致。
 
 ## YAML 与锁文件中的数据
 
@@ -168,6 +343,19 @@ DEPENDENCIES:
 ```
 
 在这个例子中，`PODS` 和 `DEPENDENCIES` 是两个键，每个键对应一个列表。YAML 解析器把 `Alamofire (5.9.1)` 读取为一个字符串；库名和括号内版本的含义由 CocoaPods 定义，CocoaPods 再从这个字符串中拆出库名和版本。
+
+`PODS` 列出全部已确定的库，包括间接依赖；`DEPENDENCIES` 只列出 Podfile 直接声明的依赖。完整的锁文件还包含下列键：
+
+| 键 | 内容 |
+| --- | --- |
+| `SPEC REPOS` | 每个 Specs 仓库提供了哪些库 |
+| `EXTERNAL SOURCES` | 使用 `:path`、`:git` 等外部来源的库，以及每个库的来源位置 |
+| `CHECKOUT OPTIONS` | `:git` 来源实际检出的 commit |
+| `SPEC CHECKSUMS` | 每个库 podspec 的校验值，podspec 内容变化时校验值随之变化 |
+| `PODFILE CHECKSUM` | Podfile 内容的校验值 |
+| `COCOAPODS` | 生成这份锁文件的 CocoaPods 版本 |
+
+外部来源的含义见上文 [:path 与 :git 外部来源](#path-与-git-外部来源)。
 
 Podfile 使用 Ruby 表达并执行配置逻辑，Podfile.lock 使用 YAML 保存结果数据。YAML 只描述数据，没有 `if`、方法调用这类执行逻辑。
 
