@@ -181,6 +181,10 @@ Timer 的闭包强捕获持有 Timer 的控制器时，也形成同样的环。�
 
 打破引用环的方法：Timer 的闭包用 [weak 捕获](../language/swift-memory-and-references.md#weak-与-unowned-的使用条件)；CADisplayLink 和 target/selector 形式的 Timer 强引用 target，要改用弱引用代理作为 target。打破环后仍要调用 `invalidate()`：控制器释放后，RunLoop 还持有 Timer 或 CADisplayLink，回调会继续空转。
 
+给 target/selector 形式的 Timer 传入弱引用变量，引用环仍然存在。弱引用是变量的属性：`weak var weakSelf = self` 只表示 `weakSelf` 这个变量不持有控制器；Timer 收到 `target` 后，用自己内部的强引用保存同一个控制器。
+
+控制器改用 `weak` 属性保存 Timer，控制器同样无法释放：RunLoop 强引用 Timer，Timer 强引用控制器，`RunLoop → Timer → 控制器` 这条强引用链仍然存在。
+
 ### 弱引用代理
 
 弱引用代理是一个中间对象：代理对象代替控制器作为 `target` 接收回调，再通过 `weak` 属性把回调转给控制器。`weak` 引用不阻止控制器释放，控制器释放后 `weak` 属性自动变为 `nil`。引用关系变为：
@@ -255,5 +259,7 @@ final class AnimatedViewController: UIViewController {
 ```
 
 系统调用代理的 `tick(_:)`，代理再调用控制器的 `updateAnimation(_:)`。控制器释放后，`owner` 变为 `nil`，代理不再转发。`CADisplayLink` 强引用代理，所以控制器无需另外保存代理。
+
+代理也可以不逐个编写转发方法：Objective-C 的代理对象实现 `forwardingTargetForSelector:` 并返回 `owner`，Runtime 把代理收到的消息原样发给控制器，机制见[快速转发：指定另一个接收者](../language/objc-messaging-and-swizzling.md#快速转发指定另一个接收者)。
 
 弱引用代理只解除 `CADisplayLink` 对控制器的强引用，任务结束时仍要调用 `invalidate()` 停止回调。上例在动画完成和 `viewDidDisappear` 时停止；还有取消、用户接管等情况时，也要在对应位置调用 `stopAnimation()`。不同展示方式是否触发消失回调，见 [push、present 与出现消失回调](uikit-layout-and-mvvm.md#pushpresent-与出现消失回调)。

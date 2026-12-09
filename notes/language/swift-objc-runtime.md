@@ -5,6 +5,10 @@
 ## 本文目录
 
 - [Objective-C 分类与类扩展](#objective-c-分类与类扩展)
+  - [分类的写法与属性声明](#分类的写法与属性声明)
+  - [分类不能添加实例变量的原因](#分类不能添加实例变量的原因)
+  - [class_addIvar 的使用条件](#class_addivar-的使用条件)
+  - [类扩展与 Swift extension 的对应](#类扩展与-swift-extension-的对应)
 - [Swift Runtime 与 Objective-C Runtime](#swift-runtime-与-objective-c-runtime)
 - [自动释放池与 AutoreleasePoolPage](#自动释放池与-autoreleasepoolpage)
   - [线程、Page 与池边界](#线程page-与池边界)
@@ -27,25 +31,73 @@
 - [协议见证表与遵循关系](#协议见证表与遵循关系)
   - [扩展方法与协议要求的派发](#扩展方法与协议要求的派发)
 - [Objective-C 互操作、Selector 与 IMP](#objective-c-互操作selector-与-imp)
-  - [类对象、元类与类方法的查找](#类对象元类与类方法的查找)
-  - [隐藏参数、类型编码与 super](#隐藏参数类型编码与-super)
-  - [动态方法解析的执行过程](#动态方法解析的执行过程)
-  - [消息转发的接收者与执行过程](#消息转发的接收者与执行过程)
-- [Method Swizzling 与使用场景](#method-swizzling-与使用场景)
-  - [交换代码与继承来的方法](#交换代码与继承来的方法)
-  - [适用场景与直接修改方法的区别](#适用场景与直接修改方法的区别)
 - [Selector 字符串与方法映射](#selector-字符串与方法映射)
 - [@objcMembers 与 Objective-C 兼容限制](#objcmembers-与-objective-c-兼容限制)
 
 ## Objective-C 分类与类扩展
 
-Category（分类）可以给已有类添加方法，也可以把一个类的实现拆到多个文件中，但不能添加实例变量。在 Category 中声明属性时，编译器不会生成对应的实例变量和 getter／setter，需要自己实现访问方法。
+Objective-C 的类分两部分书写。`@interface Person : NSObject … @end` 是声明，列出父类、属性和方法，通常放在 `.h` 文件中供其他文件导入。`@implementation Person … @end` 是实现，写方法的代码，放在 `.m` 文件中。分类和类扩展是在这两部分之外给类补充内容的两种语法。
 
-分类不能添加实例变量，原因是对象的内存布局在编译期确定。编译器为每个类生成只读结构 `class_ro_t`，其中记录一个对象占多少字节，以及每个实例变量在对象内存中的偏移量。`alloc` 按这个大小分配内存，访问实例变量的代码按偏移量读写。
+### 分类的写法与属性声明
 
-分类在程序启动时才由 Runtime 合并进类。此时对象大小已经固定，子类的实例变量偏移量也已按父类大小算好。所以 Runtime 只把分类的方法、属性和协议追加到运行时创建的可读写结构 `class_rw_t` 中，实例变量布局保持不变。分类属性的值通常用[关联对象](#关联对象稳定-key-与持有关系)保存在对象之外。
+Category（分类）给已有的类添加方法，不需要原类的源码，也可以把一个类的实现拆到多个文件中。写法是在类名后加圆括号和分类名，分类名由开发者自己取：
 
-Class Extension（类扩展）与原类一起编译，通常写在 .m 文件中，用来声明只在类内部使用的方法和属性。Class Extension 中声明的属性会生成实例变量和 getter／setter。“只在内部使用”只是编译期的可见性：其他代码拿不到声明，但运行时仍然可以通过发送消息调用这些方法。
+```objective-c
+// UIViewController+Tracking.h
+@interface UIViewController (Tracking)
+- (void)trackPageShow;
+@end
+
+// UIViewController+Tracking.m
+@implementation UIViewController (Tracking)
+- (void)trackPageShow {
+    NSLog(@"页面展示：%@", NSStringFromClass([self class]));
+}
+@end
+```
+
+文件名习惯写成“类名+分类名”。导入 `UIViewController+Tracking.h` 后，所有 `UIViewController` 及其子类的实例都能调用 `trackPageShow`。
+
+在普通的类中，`@property (nonatomic, assign) NSInteger age;` 让编译器生成实例变量 `_age`、getter `age` 和 setter `setAge:`。在分类中写同样的声明，编译器只声明 `age` 和 `setAge:` 两个方法，实例变量和两个方法的实现都不生成。没有手写这两个方法时，执行 `person.age = 18` 会因 unrecognized selector 崩溃。分类属性的值通常用[关联对象](#关联对象稳定-key-与持有关系)保存在对象之外。
+
+### 分类不能添加实例变量的原因
+
+对象的内存布局在编译期确定。编译器为每个类生成只读结构 `class_ro_t`，其中记录一个对象占多少字节，以及每个实例变量在对象内存中的偏移量。偏移量是实例变量距离对象起始地址的字节数。`alloc` 按这个大小分配内存，访问实例变量的代码按偏移量读写。
+
+分类在程序启动时才由 Runtime 合并进类，动态库中的分类还可能在程序运行中途加载。此时对象大小已经固定，子类的实例变量偏移量也已按父类大小算好。
+
+例如在 64 位设备上，`Person` 只有实例变量 `_name`：isa 占偏移 0 到 7，`_name` 的偏移量是 8，每个 `Person` 对象占 16 字节。`Student` 继承 `Person` 并声明 `_score`，`_score` 的偏移量在编译时定为 16。假设分类能给 `Person` 添加 8 字节的 `_age`（偏移量 16），会出现两个错误：
+
+- 已经创建的 `Person` 对象只有 16 字节，读写“起始地址 + 16”访问的是对象之外的内存。
+- `_age` 与 `Student` 的 `_score` 偏移量都是 16，两个变量读写同一块内存。
+
+方法保存在类的方法列表中，所有对象共用一份，追加方法不改变任何对象的大小。所以 Runtime 只把分类的方法、属性和协议追加到运行时创建的可读写结构 `class_rw_t` 中，实例变量布局保持不变。描述分类的结构体 `category_t` 中也没有实例变量列表；在分类中写 `{ NSInteger _age; }`，编译器直接报错。
+
+### class_addIvar 的使用条件
+
+`class_addIvar` 是 Runtime 提供的添加实例变量的函数，只能用于还没有注册的新类，原因与分类相同：注册之后可能已有对象按原来的大小创建，内存布局不能再变。
+
+Runtime 创建一个新类分三步。`objc_allocateClassPair` 创建类和这个类的元类（合称 class pair），此时类还不能使用；`class_addIvar` 在这个阶段添加实例变量；`objc_registerClassPair` 注册这个类，之后才能创建对象。
+
+```objective-c
+Class Dog = objc_allocateClassPair([NSObject class], "Dog", 0);
+BOOL ok1 = class_addIvar(Dog, "_name", sizeof(id), log2(sizeof(id)), "@");   // YES
+objc_registerClassPair(Dog);
+BOOL ok2 = class_addIvar(Dog, "_age", sizeof(int), log2(sizeof(int)), "i");  // NO
+```
+
+`ok1` 是 YES：`Dog` 尚未注册，没有任何 `Dog` 对象存在。`ok2` 是 NO：`Dog` 已经注册，Runtime 拒绝修改布局。`class_addMethod` 没有这个限制，注册前后都可以调用，因为方法不占对象内存。
+
+### 类扩展与 Swift extension 的对应
+
+Class Extension（类扩展）的写法是 `@interface Person ()`，圆括号中没有名字，通常写在 .m 文件中，用来声明只在类内部使用的方法、属性和实例变量。编译器编译 `Person` 时把类扩展与 .h 中的声明合并成一份，再确定内存布局，所以类扩展中声明的属性会生成实例变量和 getter／setter。“只在内部使用”只是编译期的可见性：其他代码拿不到声明，但运行时仍然可以通过发送消息调用这些方法。
+
+| Objective-C | Swift | 能否给实例增加存储空间 |
+| --- | --- | --- |
+| 分类：`@interface Person (Extra)` | `extension Person` | 不能 |
+| 类扩展：`@interface Person ()` | 没有对应语法，在类的主体中写 `private var` | 能 |
+
+Swift 的 `extension` 与分类一样在类型主体之外追加功能，可以位于其他文件或其他模块，限制见 [扩展中的类型属性与实例存储限制](swift-properties-and-initialization.md#扩展中的类型属性与实例存储限制)。Swift 用 `private` 等访问控制关键字隐藏成员，不需要类扩展这种语法。`Person` 继承 `NSObject` 时，`extension Person` 中标记 `@objc` 的方法由 Swift 编译器生成为一个 Objective-C 分类。
 
 ## Swift Runtime 与 Objective-C Runtime
 
@@ -343,7 +395,7 @@ let person: Person = Person()
 
 isa 是对象头中的一个指针，对象通过 isa 找到自己所属的类。isa 只用于查找类，不决定方法调用采用哪种派发方式。
 
-Objective-C 的类本身也是对象，类对象的 isa 指向元类，见下文[类对象、元类与类方法的查找](#类对象元类与类方法的查找)。
+Objective-C 的类本身也是对象，类对象的 isa 指向元类，见[实例对象、类对象与元类](objc-messaging-and-swizzling.md#实例对象类对象与元类)。
 
 纯 Swift 类实例即使没有继承 NSObject，对象头中也有指向类元数据的指针。在 Apple 平台上，Swift 类元数据的开头部分与 OC 的 Class 对象结构相同，所以这个指针同时就是 isa：
 
@@ -565,6 +617,8 @@ Objective-C 消息调用经过 objc_msgSend 等运行时函数。接收者不为
 2. 消息转发：对象可以把消息交给另一个接收者；也可以提供方法签名，由 Runtime 把这次调用包装成 NSInvocation 对象交给对象处理。NSInvocation 保存接收者、selector 和参数等调用信息。
 3. 以上步骤都没有处理这条消息时，Runtime 报告 unrecognized selector 并抛出异常。
 
+三步的执行过程、示例和适用场景见[方法查找失败后的三步处理](objc-messaging-and-swizzling.md#方法查找失败后的三步处理)。在运行时改变 selector 对应的 IMP，见 [Method Swizzling 与使用场景](objc-messaging-and-swizzling.md#method-swizzling-与使用场景)。
+
 消息转发只是把调用交给其他对象处理，与线程无关。这套机制只适用于 Objective-C 消息派发，普通 Swift 方法调用找不到实现时在编译阶段就会报错。
 
 | 查找起点 | selector | 对应实现 |
@@ -575,180 +629,6 @@ Objective-C 消息调用经过 objc_msgSend 等运行时函数。接收者不为
 KVO 改变的是查找起点（对象的 isa 指向动态子类），以及该类中 setAge: 对应的实现；selector 始终是同一个 setAge:，selector 本身没有任何变化。动态子类的创建过程见[自动 KVO 的动态子类机制](kvc-and-kvo.md#自动-kvo-的动态子类机制)。
 
 暴露给 OC 的 name 属性，如果没有自定义访问器名称，getter 的 selector 是 `name`，setter 的 selector 是 **`setName:`**。末尾的冒号是名称的一部分，表示有一个参数（要设置的新值），所以 `setName` 与 `setName:` 是两个不同的 selector。
-
-### 类对象、元类与类方法的查找
-
-类本身也是对象，称为类对象。类对象的方法列表保存实例方法；类方法保存在元类（meta class）的方法列表中。每个类有一个自己的元类，元类只保存这一个类的类方法。
-
-isa 的指向分两种：实例对象的 isa 指向类对象，类对象的 isa 指向元类。所有元类的 isa 指向根类 `NSObject` 的元类（根元类），根元类的 isa 指向根元类自己。
-
-`objc_msgSend` 对实例方法和类方法使用同一条规则：取出消息接收者的 isa，在 isa 指向的结构中查找，查不到就沿这个结构的父类指针向上。元类之间的父类指针与类的继承关系平行，根元类的父类指针指向 `NSObject` 类对象。
-
-假设 `Student` 继承 `Person`，`Person` 继承 `NSObject`，`stu` 是 `Student` 的实例：
-
-| 调用 | 消息接收者 | 查找路径 |
-| --- | --- | --- |
-| `[stu run]` | 实例 `stu` | `Student` 类 → `Person` 类 → `NSObject` 类 |
-| `[Student sayHi]` | `Student` 类对象 | `Student` 元类 → `Person` 元类 → `NSObject` 元类 → `NSObject` 类 |
-
-元类沿父类指针查找，使类方法可以被继承：`Person` 实现了 `+sayHi` 而 `Student` 没有实现时，`[Student sayHi]` 在 `Person` 元类中找到实现。
-
-类方法查找路径的最后一站是 `NSObject` 类对象，所以类对象也能响应 `NSObject` 的实例方法，例如 `[Student respondsToSelector:@selector(sayHi)]`。
-
-### 隐藏参数、类型编码与 super
-
-每个 Objective-C 方法编译后是一个 C 函数，前两个参数固定为 `self` 和 `_cmd`。`self` 是消息接收者；`_cmd` 的类型是 `SEL`，值是当前方法的 selector。
-
-`-run` 编译后的函数形如 `void run(id self, SEL _cmd)`。`objc_msgSend(p, @selector(run))` 调用这个函数时，把 `p` 传给 `self`，把 `@selector(run)` 传给 `_cmd`，所以在 `-run` 中执行 `NSStringFromSelector(_cmd)` 得到 `"run"`。
-
-方法列表中的每条记录（`Method`）包含 selector、IMP 和类型编码三项。类型编码是一个 C 字符串，用字符依次描述返回值类型和各个参数的类型。Runtime 只凭 IMP 无法知道函数有几个参数、各占多少字节，`class_addMethod` 的最后一个参数和消息转发中的方法签名都使用类型编码。
-
-| 方法 | 类型编码 | 各字符的含义 |
-| --- | --- | --- |
-| `- (void)run` | `"v@:"` | `v` 返回 void，`@` 是 `self`（对象），`:` 是 `_cmd`（SEL） |
-| `- (int)add:(int)a` | `"i@:i"` | 返回 int，`self`，`_cmd`，一个 int 参数 |
-
-`super` 是编译器关键字。`[super foo]` 编译为对 `objc_msgSendSuper` 的调用，消息接收者仍是 `self`，方法查找改从当前类的父类开始。
-
-在 `Student` 的实例方法中，`[self class]` 和 `[super class]` 都返回 `Student`。两次调用最终都执行 `NSObject` 的 `-class` 实现，这个实现返回接收者 `self` 所属的类，而两次调用的 `self` 是同一个 `Student` 实例。
-
-### 动态方法解析的执行过程
-
-动态方法解析是方法查找失败后的第一个处理机会：Runtime 调用类的 `+resolveInstanceMethod:`，类在其中用 `class_addMethod` 把缺失的方法加入方法列表。
-
-```objective-c
-void flyIMP(id self, SEL _cmd) {
-    NSLog(@"fly");
-}
-
-@implementation Person
-+ (BOOL)resolveInstanceMethod:(SEL)sel {
-    if (sel == @selector(fly)) {
-        class_addMethod(self, sel, (IMP)flyIMP, "v@:");
-        return YES;
-    }
-    return [super resolveInstanceMethod:sel];
-}
-@end
-```
-
-`Person` 没有实现 `fly`，调用方执行 `[person performSelector:@selector(fly)]`：
-
-```text
-在 Person 和 NSObject 的方法缓存、方法列表中查找 fly：未找到
-      ↓
-Runtime 调用 [Person resolveInstanceMethod:@selector(fly)]
-      ↓
-class_addMethod 在 Person 的方法列表中加入 fly → flyIMP
-      ↓
-Runtime 重新查找 fly：找到 flyIMP，调用，打印 fly
-```
-
-如果 `+resolveInstanceMethod:` 没有添加方法，重新查找仍然失败，Runtime 进入消息转发。
-
-### 消息转发的接收者与执行过程
-
-消息转发发生在方法查找和动态方法解析都没有找到实现之后，由接收者决定如何处理这条消息。快速转发直接把消息交给另一个对象；完整转发把调用包装成 `NSInvocation`，由接收者自行处理。
-
-假设对象 A 没有实现 `speak`，A 的 `speaker` 属性引用对象 B，且 B 实现了 `speak`。A 可以提供下面的方法，把 `speak` 消息交给 B。
-
-```objective-c
-- (id)forwardingTargetForSelector:(SEL)aSelector {
-    if (aSelector == @selector(speak)) {
-        return self.speaker;
-    }
-    return [super forwardingTargetForSelector:aSelector];
-}
-```
-
-调用方给 A 发送 `speak` 消息。正常查找和动态方法解析没有提供实现后，运行时调用 A 的 `forwardingTargetForSelector:`，传入 `speak` 对应的 Selector。A 返回 B，运行时把这条消息发给 B，执行 B 的 `speak`。接收者由 A 自己指定，运行时不会在程序中搜索其他实现了 `speak` 的对象。
-
-如果 `forwardingTargetForSelector:` 返回 nil，运行时进入完整转发：先调用 `methodSignatureForSelector:` 获取方法的参数和返回值类型，再把调用包装成 NSInvocation，传给 `forwardInvocation:` 处理。仍未处理时，抛出 unrecognized selector 异常。代理对象常用消息转发，把自己没有实现的方法交给实际工作的对象。
-
-## Method Swizzling 与使用场景
-
-Method Swizzling 是在运行时修改 selector 与 IMP 的对应关系，让同一个 selector 调用到另一个实现。`method_exchangeImplementations` 可以交换两个方法的实现。Selector 是调用时使用的方法标识，IMP 是实际实现的函数入口，定义见[Objective-C 互操作、Selector 与 IMP](#objective-c-互操作selector-与-imp)。
-
-假设同一个类中已有 `speak` 和 `trackedSpeak` 两个方法，其参数和返回类型一致。交换前后可以表示为：
-
-| Selector | 交换前的实现 | 交换后的实现 |
-| --- | --- | --- |
-| `speak` | 原始发声逻辑 | 记录调用并调用原始逻辑 |
-| `trackedSpeak` | 记录调用并调用原始逻辑 | 原始发声逻辑 |
-
-下面是交换完成后包装方法中的逻辑，执行交换的代码见下文[交换代码与继承来的方法](#交换代码与继承来的方法)。
-
-```objective-c
-- (void)trackedSpeak {
-    NSLog(@"记录一次 speak 调用");
-    [self trackedSpeak]; // 交换后，这个 Selector 对应原始 speak 实现
-}
-```
-
-交换完成后，调用方仍发送 `speak` 消息。运行时找到的是包装实现：先记录调用，再调用 `trackedSpeak`，而交换后 `trackedSpeak` 对应的是原始的 speak 实现，所以执行原始逻辑。如果在交换之前执行这个包装方法，`[self trackedSpeak]` 会调用自己，形成无限递归。
-
-消息转发处理的是“接收者找不到实现”的消息，改变的是由谁接收；Swizzling 处理的是正常能找到实现的消息，改变的是 selector 对应哪个实现。
-
-### 交换代码与继承来的方法
-
-交换通常写在分类的 `+load` 中，使交换在业务代码运行前完成，`+load` 的调用时机见[Objective-C +load：调用时机与自动注册](#objective-c-load调用时机与自动注册)。`dispatch_once` 保证交换代码在进程内只执行一次；交换执行两次会把两个实现换回原状。
-
-假设 `Person` 实现了 `speak`，`Student` 继承 `Person` 且没有重写 `speak`。下面的分类只给 `Student` 的 `speak` 增加记录逻辑，`trackedSpeak` 是前文的包装方法。
-
-```objective-c
-@implementation Student (Tracking)
-+ (void)load {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        Class cls = self;
-        SEL originalSEL = @selector(speak);
-        SEL swizzledSEL = @selector(trackedSpeak);
-        Method originalMethod = class_getInstanceMethod(cls, originalSEL);
-        Method swizzledMethod = class_getInstanceMethod(cls, swizzledSEL);
-
-        BOOL added = class_addMethod(cls, originalSEL,
-                                     method_getImplementation(swizzledMethod),
-                                     method_getTypeEncoding(swizzledMethod));
-        if (added) {
-            class_replaceMethod(cls, swizzledSEL,
-                                method_getImplementation(originalMethod),
-                                method_getTypeEncoding(originalMethod));
-        } else {
-            method_exchangeImplementations(originalMethod, swizzledMethod);
-        }
-    });
-}
-@end
-```
-
-`Student` 自己没有 `speak`，`class_getInstanceMethod(cls, originalSEL)` 沿父类链返回的是 `Person` 方法列表中的记录。代码按 `class_addMethod` 的返回值分两种情况：
-
-- 返回 YES：`Student` 原先没有自己的 `speak`。这次调用在 `Student` 的方法列表中加入“`speak` → 包装实现”，随后 `class_replaceMethod` 把 `Student` 的 `trackedSpeak` 指向 `Person` 原来的 `speak` 实现。两步都只修改 `Student` 的方法列表。
-- 返回 NO：`Student` 已有自己的 `speak`，两条记录都在 `Student` 的方法列表中，直接交换。
-
-如果省略 `class_addMethod`、直接调用 `method_exchangeImplementations`，被修改的是 `Person` 方法列表中的 `speak` 记录。之后 `Person` 实例收到 `speak` 消息时执行包装实现，包装实现中的 `[self trackedSpeak]` 在 `Person` 中找不到实现，程序因 unrecognized selector 崩溃。
-
-### 适用场景与直接修改方法的区别
-
-如果原方法的源码由自己维护，直接在方法中加入记录逻辑就能完成需求；有共同父类时，也可以在父类中统一实现。只是为了加统计，不需要使用 Swizzling。
-
-| 场景 | 需要补充的行为 | 采用 Swizzling 的原因 |
-| --- | --- | --- |
-| 通用页面统计组件 | 在页面出现等方法执行时记录事件 | 组件无法逐个修改接入方页面的源码，且相关调用经过目标方法 |
-| 第三方集成组件 | 在应用回调发生时记录或转交信息 | 组件需要参与宿主已有回调，但不直接维护宿主实现 |
-| 方法调用诊断 | 记录调用次数、参数或同步执行耗时 | 目标实现无法直接编辑，需要在相应运行时入口补充逻辑 |
-
-两种方式都不用改调用方的代码。区别在于：直接修改改的是方法的源码，Swizzling 改的是运行时的 selector 与 IMP 对应关系。系统框架和已编译的库没有源码可改，这时才需要 Swizzling。
-
-使用 Swizzling 要注意：
-
-- 交换作用于整个类，这个类的所有实例都受影响。
-- 子类重写了这个方法、且重写的实现不调用父类实现时，子类实例不受影响。
-- 多个组件交换同一个方法，交换的先后顺序会影响最终的调用顺序。
-
-所以使用前要确认目标类、目标方法、调用是否经过 OC 消息派发，以及在什么时候执行交换。
-
-Swizzling 只影响 Objective-C 消息派发。Swift 的静态调用和虚方法表调用不经过 selector 查找，交换 OC 方法实现对这些调用不起作用；`@objc` 与 `dynamic` 的作用见[Objective-C 互操作、Selector 与 IMP](#objective-c-互操作selector-与-imp)。
 
 ## Selector 字符串与方法映射
 
