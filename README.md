@@ -8,8 +8,8 @@
 
 - [知识笔记总目录](./notes/README.md) — 按主题查阅通用概念、工作机制与独立示例。
 
-- [iOS 本地多语言与即时切换](./notes/ios/localization-and-language-switching.md) — 本地语言资源、偏好持久化、UIKit 文案刷新与 Locale。
-- [iOS 组件化：职责、接口与依赖](./notes/engineering/ios-modularization.md) — 组件边界、公开接口及工程组织方式。
+- [iOS 本地多语言与即时切换](<notes/ios/iOS 本地多语言与即时切换.md>) — 本地语言资源、偏好持久化、UIKit 文案刷新与 Locale。
+- [iOS 组件化：职责、接口与依赖](<notes/engineering/iOS 组件化.md>) — 组件边界、公开接口及工程组织方式。
 
 ## 按主题查阅
 
