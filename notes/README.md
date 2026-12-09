@@ -2,13 +2,13 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 74 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 75 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
-| [语言与运行时](#语言与运行时) | 12 |
+| [语言与运行时](#语言与运行时) | 13 |
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
@@ -30,7 +30,8 @@
 | [Swift 属性、初始化方法与扩展限制](language/swift-properties-and-initialization.md) | 存储属性、计算属性与访问器、lazy 属性、计算属性与 lazy 属性只能用 var、协议的 { get } 与 { get set } 属性要求；实例属性初始化、指定与便利初始化方法、required 与 override、init?(coder:)、两阶段初始化；扩展中的类型属性与实例存储限制 |
 | [Swift 集合、KeyPath 与写时复制](language/swift-collections.md) | map 与 KeyPath、Sequence、Collection 与 Set、for-in 遍历、stride、last 与 reversed、数组值语义与写时复制、ArraySlice、集合与泛型协议约束 |
 | [Swift Codable 与序列化复制](language/swift-codable-and-serialization.md) | Codable 编码与解码、CodingKeys，以及编码再解码复制对象时的状态保留、对象共享与循环引用问题 |
-| [Swift / Objective-C 运行时与方法派发](language/swift-objc-runtime.md) | 分类与类扩展、自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、类对象与元类、隐藏参数、类型编码与 super、动态方法解析、消息转发、Method Swizzling、@objcMembers、KVC 与 KVO |
+| [Swift / Objective-C 运行时与方法派发](language/swift-objc-runtime.md) | 分类与类扩展、自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、类对象与元类、隐藏参数、类型编码与 super、动态方法解析、消息转发、Method Swizzling、@objcMembers |
+| [KVC 与 KVO](language/kvc-and-kvo.md) | KVC 按键读写属性、key 与 keyPath；KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项、自动通知与手动通知、dynamic 对 KVO 访问路径的影响 |
 | [TypeScript、JavaScript 与 Worker 线程通信](language/typescript-javascript-and-workers.md) | Node.js 与浏览器、类型标注与推断、number 与 Int／Double、接口与泛型、类型擦除、事件循环与异步、Worker 消息通信及回调执行位置 |
 | [C++ 静态存储期对象与初始化](language/cpp-static-storage-and-initialization.md) | 静态存储期、静态数据成员、构造函数、全局对象与静态局部对象的初始化时机 |
 | [Kotlin 基础语法与 Swift 对照](language/kotlin-basics.md) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、嵌套类与 inner 内部类、data class、object、companion object、sealed class、对象表达式、属性委托 by 与 lazy、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
