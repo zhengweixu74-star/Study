@@ -8,6 +8,8 @@
   - [输入源：Source0 与 Source1](#输入源source0-与-source1)
   - [Source0 示例：后台压缩完成后刷新预览](#source0-示例后台压缩完成后刷新预览)
   - [Source1 示例：通过 Mach 端口接收完成消息](#source1-示例通过-mach-端口接收完成消息)
+  - [一轮循环的执行顺序](#一轮循环的执行顺序)
+  - [主线程 RunLoop 的事件来源](#主线程-runloop-的事件来源)
 - [Timer 的调度与重复触发](#timer-的调度与重复触发)
   - [倒计时与单调时钟](#倒计时与单调时钟)
 - [CADisplayLink 的回调时机](#cadisplaylink-的回调时机)
@@ -82,6 +84,52 @@ Swift 可以直接调用 `CFRunLoopSourceSignal`、`CFRunLoopWakeUp` 这些 Core
 这个过程中，消息传递和唤醒由内核完成，回调由主线程的 RunLoop 执行，所以发送方无需调用 `CFRunLoopSourceSignal` 和 `CFRunLoopWakeUp`。主线程繁忙或当前模式不包含这个 source 时，回调会延迟。
 
 消息编号属于 Mach 消息本身：每条消息的头部 mach_msg_header_t 都有 msgh_id 字段；1001 是本例中发送方和接收方约定的值，系统不规定它的含义。例如，同一个端口、同一个 Source1 可以接收 1001（压缩完成）、1002（保存完成）、1003（任务取消）三种消息。处理分两步：RunLoop 先按接收端口找到 source；回调再按消息编号选择处理分支。
+
+### 一轮循环的执行顺序
+
+观察者（observer）是加入 RunLoop 的回调对象。RunLoop 运行到指定阶段时，调用登记在这个阶段的观察者回调。阶段用 `kCFRunLoopBeforeTimers`、`kCFRunLoopBeforeSources`、`kCFRunLoopBeforeWaiting`、`kCFRunLoopAfterWaiting` 等常量表示。
+
+Core Foundation 的开源实现中，RunLoop 的循环体是 `__CFRunLoopRun` 函数。每一轮按以下顺序执行，列表省略了执行 `CFRunLoopPerformBlock` 所提交代码块等步骤：
+
+1. 调用 `kCFRunLoopBeforeTimers` 阶段的观察者。
+2. 调用 `kCFRunLoopBeforeSources` 阶段的观察者。
+3. 执行已标记为待处理的 Source0。
+4. 主线程的 RunLoop 检查主队列端口上是否已有消息。有消息时跳到第 8 步，本轮不休眠。
+5. 调用 `kCFRunLoopBeforeWaiting` 阶段的观察者。
+6. 调用 `mach_msg` 阻塞线程，同时等待四类端口：定时器端口、主队列端口（只有主线程的 RunLoop 等待这个端口）、各个 Source1 的端口、RunLoop 自带的唤醒端口。
+7. 任意一个端口收到消息，线程被唤醒，调用 `kCFRunLoopAfterWaiting` 阶段的观察者。
+8. 按收到消息的端口执行一类工作，见下表。
+9. 满足结束条件时退出，否则回到第 1 步。
+
+| 收到消息的端口 | 第 8 步执行的工作 |
+| --- | --- |
+| 定时器端口 | 执行所有已到期的 Timer 回调 |
+| 主队列端口 | 执行主队列中排队的代码块 |
+| 某个 Source1 的端口 | 执行这个 Source1 的回调 |
+| 唤醒端口 | 不执行回调；下一轮的第 3 步执行被标记的 Source0 |
+
+`CFRunLoopWakeUp` 的实现是向目标 RunLoop 的唤醒端口发送一条消息，所以 Source0 的标记要配合 `CFRunLoopWakeUp` 才能及时得到处理。
+
+`kCFRunLoopBeforeTimers` 是每一轮的第一个通知，每一轮都会发出，与这一轮有没有 Timer 到期无关。Timer 回调在第 8 步执行，中间隔着 Source0 的执行和一次休眠。
+
+每次唤醒只处理一类工作，所以几类事件同时到达时，各类事件分散在连续几轮中执行。例如主线程休眠时，一个 Timer 到期，同时后台线程向主队列提交了代码块 A、B：线程被主队列端口唤醒时，第 8 步执行 A、B，Timer 回调留到由定时器端口唤醒的那一轮；线程被定时器端口唤醒时，顺序相反。哪个端口的消息先被取出由内核决定，Timer 回调与主队列代码块之间没有固定的先后。
+
+### 主线程 RunLoop 的事件来源
+
+主线程是执行代码的线程；主队列是 GCD 的一个任务队列，队列中的代码块固定由主线程执行，见 [GCD 的队列与提交方式](<iOS 线程、GCD 与同步.md#gcd-的队列与提交方式>)。主队列只是主线程 RunLoop 的事件来源之一，主线程上执行的工作按来源分别在不同位置等待：
+
+| 工作 | 等待的位置 | 执行时机 |
+| --- | --- | --- |
+| `DispatchQueue.main.async` 提交的代码块 | 主队列 | 主队列端口有消息的那一轮 |
+| `Timer` 的回调 | RunLoop 的 Timer 列表 | 定时器端口唤醒线程的那一轮 |
+| 触摸事件的分发 | 主线程的一个 Source0 | 每一轮执行 Source0 的步骤 |
+| 布局、绘制与图层提交 | `kCFRunLoopBeforeWaiting` 阶段的观察者 | 线程即将休眠前 |
+
+`DispatchQueue.main.asyncAfter` 到期后的代码块进入主队列；`Timer` 的回调由 RunLoop 的 Timer 列表管理。两种写法都能延迟执行，等待的位置不同。
+
+Core Animation 在主线程 RunLoop 的 `kCFRunLoopBeforeWaiting` 阶段登记了观察者。RunLoop 每次走到这个阶段都调用观察者回调；回调只处理被 `setNeedsLayout()`、`setNeedsDisplay()` 等调用标记过的视图和图层，没有标记时直接返回。主队列中还有代码块时，流程跳过这个阶段，布局顺延到主线程真正要休眠的那一轮。事务提交的内容见[图层动画与渲染管线](<Core Animation 渲染与性能分析工具.md#图层动画与渲染管线>)，触摸数据怎样到达主线程见[触摸事件的分发路径](<UIKit 触摸事件、手势与键盘输入.md#触摸事件的分发路径>)。
+
+主线程空闲，指没有到期的 Timer、没有待处理的输入源、主队列为空、也没有待执行的布局，线程阻塞在 `mach_msg` 上。空闲只描述这一刻的状态，之后仍会出现新的工作。例如一个 Timer 在 0.3 秒后到期，或后台线程读完数据后调用 `DispatchQueue.main.async`：这两件事发生之前主线程一直空闲，发生之后主线程被唤醒并可能修改界面。
 
 ## Timer 的调度与重复触发
 

@@ -26,6 +26,7 @@
   - [任务登记与完成通知](#任务登记与完成通知)
   - [信号量的计数与配对规则](#信号量的计数与配对规则)
   - [同时限制访问数量并跟踪整体完成](#同时限制访问数量并跟踪整体完成)
+  - [带超时的等待与看门狗](#带超时的等待与看门狗)
 - [Operation 与 OperationQueue](#operation-与-operationqueue)
   - [并发上限、依赖与执行顺序](#并发上限依赖与执行顺序)
   - [最小使用示例](#最小使用示例)
@@ -388,7 +389,7 @@ DispatchGroup 把一组任务当作一个整体跟踪，用来判断组内登记
 | 等待方式 | notify 注册完成闭包，不阻塞调用方；wait 在组内还有任务时阻塞调用线程 | wait 在没有名额时阻塞调用线程，有名额时直接通过 |
 | 数据保护 | 组内任务的互斥要另外保证 | 初始值为 1，且所有访问都配对使用同一个信号量时，提供互斥访问 |
 
-带超时的 wait 超时后返回 `.timedOut`，此时任务尚未完成，调用也没有取得名额。
+带超时的 wait 超时后返回 `.timedOut`，此时任务尚未完成，调用也没有取得名额。用法见下文[带超时的等待与看门狗](#带超时的等待与看门狗)。
 
 ### 任务登记与完成通知
 
@@ -457,6 +458,48 @@ group.notify(queue: .main) {
 阻塞在 wait 处的线程不执行其他工作，但仍占用一个线程。例如提交 20 个任务、初始值为 3 时，最多可能有 17 个线程阻塞在 wait 处。GCD 的工作线程数量有上限，大量线程阻塞会挤占其他任务可用的线程。
 
 闭包只是发起另一个异步操作时，要跟踪操作真正完成，就在发起前调用 enter，在操作的完成回调中调用 leave；要限制同时进行的操作数量，就在完成回调中调用 signal。每次 enter 对应一次 leave，每次 wait 对应一次 signal。
+
+### 带超时的等待与看门狗
+
+看门狗（watchdog）是给一项工作设定时限、超过时限就按失败处理的机制。后台线程把工作提交到主线程执行并等待结果时，可以用初始值为 0 的信号量加超时实现：
+
+```swift
+import Foundation
+
+// 在后台线程调用。返回 true 表示 work 在时限内执行完成。
+func runOnMain(timeout: TimeInterval, _ work: @escaping () -> Void) -> Bool {
+    let semaphore = DispatchSemaphore(value: 0)
+    let lock = NSLock()
+    var cancelled = false
+
+    DispatchQueue.main.async {
+        lock.lock()
+        let skip = cancelled
+        lock.unlock()
+        if skip { return }      // 等待方已经超时，不再执行
+
+        work()
+        semaphore.signal()
+    }
+
+    if semaphore.wait(timeout: .now() + timeout) == .timedOut {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+        return false
+    }
+    return true
+}
+```
+
+超时只让等待方停止等待。主线程上的闭包处于两种状态之一，结果不同：
+
+- **闭包还在主队列中排队**：`cancelled` 已被设为 `true`，闭包开始执行时读到标记后直接返回，`work` 不执行。
+- **闭包已经开始执行 `work`**：`work` 继续执行到结束，GCD 无法从外部中断正在执行的闭包。
+
+要让已经开始的工作在超时后尽快结束，工作内部要在各个步骤之间检查截止时间，发现超时就主动返回。这种由工作自己检查并退出的方式是协作式取消，Operation 的同类机制见[协作式取消](#协作式取消)。
+
+`runOnMain` 在主线程调用时，主线程阻塞在 `wait` 上，闭包又只能由主线程执行，结果是每次都等到超时。
 
 ## Operation 与 OperationQueue
 

@@ -25,6 +25,15 @@
 系统 → UIApplication → 触摸所在的 UIWindow → 窗口内的目标 UIView
 ```
 
+触摸数据从系统进程到达主线程要经过两段。下面的路径属于 UIKit 的内部实现，来自调用栈中可见的线程名和函数名，不同系统版本可能有差异：
+
+1. 系统进程通过 Mach 端口把触摸数据发给 App。
+2. App 内名为 `com.apple.uikit.eventfetch-thread` 的事件接收线程运行着自己的 RunLoop，这个 RunLoop 通过 Source1 收到触摸数据。
+3. 事件接收线程把触摸数据放进事件队列，标记主线程 RunLoop 上的一个 Source0，再唤醒主线程。
+4. 主线程 RunLoop 执行这个 Source0，UIApplication 开始分发触摸事件。
+
+Mach 端口、Source0、Source1 与唤醒方式见 [输入源：Source0 与 Source1](<RunLoop、Timer 与 CADisplayLink.md#输入源source0-与-source1>)。
+
 找到目标视图，以及找到之后继续传递事件，分别由两套机制负责：
 
 - 命中测试：UIKit 根据触摸位置和视图层级，找出触摸落在哪个视图上。命中测试找到的视图是第一个接收这次触摸的视图，称为目标视图。

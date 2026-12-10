@@ -2,7 +2,7 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 76 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 77 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
@@ -17,7 +17,7 @@
 | [实验与统计](#实验与统计) | 1 |
 | [AI 辅助开发](#ai-辅助开发) | 2 |
 | [数据结构](data-structures/README.md) | 2 |
-| [操作系统基础](operating-systems/README.md) | 4 |
+| [操作系统基础](operating-systems/README.md) | 5 |
 
 ## 语言与运行时
 
@@ -45,13 +45,13 @@
 | [Darwin、应用框架与系统服务](<ios/Darwin、应用框架与系统服务.md>) | Darwin 与 XNU、XNU 的 Mach／BSD／I/O Kit 组成、基础系统组件、应用框架、系统服务及通知协作示例 |
 | [iOS 应用生命周期、启动与窗口](<ios/iOS 应用生命周期、启动与窗口.md>) | 应用运行状态与生命周期回调、Scene 生命周期、启动到首帧、LaunchScreen 与自定义启动页、main 之前的 dyld 工作、启动计时与启动优化、动态库数量与地址修正；多个 UIWindow 与关键窗口 |
 | [iOS 后台执行机制](<ios/iOS 后台执行机制.md>) | 挂起与后台执行的前提、beginBackgroundTask、后台模式、BGTaskScheduler、后台 URLSession、静默推送，以及与 Android 后台执行方式的对照 |
-| [UIKit 触摸事件、手势与键盘输入](<ios/UIKit 触摸事件、手势与键盘输入.md>) | 触摸事件分发路径、局部坐标与 bounds、hitTest 命中测试、事件穿透、扩大点击区域；响应链与触摸回调；手势同时识别、点击与长按协调、长按状态；屏幕键盘与第一响应者 |
+| [UIKit 触摸事件、手势与键盘输入](<ios/UIKit 触摸事件、手势与键盘输入.md>) | 触摸事件分发路径、触摸数据到达主线程的过程、局部坐标与 bounds、hitTest 命中测试、事件穿透、扩大点击区域；响应链与触摸回调；手势同时识别、点击与长按协调、长按状态；屏幕键盘与第一响应者 |
 | [UIKit 布局、列表与 MVVM](<ios/UIKit 布局、列表与 MVVM.md>) | 控制器初始化与视图加载、push 与 present、sheet 样式、viewDidLayoutSubviews、UIButton 与 tintColor；frame 与 Auto Layout、transform、autoresizingMask、固有内容尺寸与优先级、约束复用；视图层级与前后顺序、子视图回调、容器控制器、分栏界面；UITableView 重用、Cell 倒计时、行删除与批量更新；Cell ViewModel、MVVM、长列表性能与高度缓存、reload 后定位 |
 | [SwiftUI 声明式界面与布局](<ios/SwiftUI 声明式界面与布局.md>) | 命令式与声明式、@State 与界面刷新、UIKit 与 SwiftUI 对比、VStack／HStack／ZStack 与修饰符、建议尺寸与实际尺寸的布局过程、常见布局写法 |
 | [UICollectionView 与布局](<ios/UICollectionView 与布局.md>) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](<ios/响应式编程与事件通知.md>) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
-| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用；OperationQueue 的依赖、取消与异步任务限流 |
-| [RunLoop、Timer 与 CADisplayLink](<ios/RunLoop、Timer 与 CADisplayLink.md>) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
+| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用、带超时的等待与看门狗；OperationQueue 的依赖、取消与异步任务限流 |
+| [RunLoop、Timer 与 CADisplayLink](<ios/RunLoop、Timer 与 CADisplayLink.md>) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、一轮循环的执行顺序、主线程 RunLoop 的事件来源、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
 | [Core Animation 渲染与性能分析工具](<ios/Core Animation 渲染与性能分析工具.md>) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](<ios/iOS 图片加载、解码与内存.md>) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
 | [iOS 进程间通信与应用扩展](<ios/iOS 进程间通信与应用扩展.md>) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket，以及 XPC 的使用条件 |
@@ -75,7 +75,7 @@
 | 文档 | 内容范围 |
 | --- | --- |
 | [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者模式及 Swift 示例 |
-| [Xcode 工程管理与自动化测试](<engineering/Xcode 工程管理与自动化测试.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化；XCTest、Swift Testing、测试计划、UI 测试与设备端 Driver |
+| [Xcode 工程管理与自动化测试](<engineering/Xcode 工程管理与自动化测试.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化；XCTest、Swift Testing、测试计划、UI 测试与设备端 Driver、usbmuxd、界面静止等待与元素位置稳定 |
 | [CocoaPods、Podfile 与依赖管理](<engineering/CocoaPods、Podfile 与依赖管理.md>) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、subspec、podspec 的编译设置、公共 Specs 仓库与 trunk、Specs 仓库与外部来源、Molinillo 与 Xcodeproj、锁文件与 Manifest.lock、YAML、Gemfile，以及用 Python 读取 Podfile |
 | [iOS 组件化：职责、接口与依赖](<engineering/iOS 组件化.md>) | 组件边界、协议协作、模块与仓库、SDK 与 API、源码与二进制交付、XCFramework、Swift Package／Framework／CocoaPods 的用途，以及收益和维护成本 |
 | [SDK 接口设计、版本兼容与二进制分发](<engineering/SDK 接口设计、版本兼容与二进制分发.md>) | SDK 初始化流程、回调线程约定与错误码；语义化版本号、源码兼容与二进制兼容、符号与方法签名；ABI 稳定与模块稳定、BUILD_LIBRARY_FOR_DISTRIBUTION、.swiftinterface、库演进与 @frozen、@unknown default；SDK 二进制产物的集成问题；Git tag、Package.swift 与 binaryTarget、CocoaPods 与 SPM 对比 |
@@ -90,7 +90,7 @@
 | [HTTP/1.1、HTTP/2 与流式响应：chunked、SSE 与 WebSocket](<network-and-storage/HTTP1.1、HTTP2 与流式响应.md>) | HTTP/1.1 的文本格式、请求解析步骤与单请求连接、HTTP/2 的二进制帧、stream、多路复用与头部压缩；Content-Length、分块传输编码、DATA 帧与 END_STREAM；SSE 的消息格式与消息边界、WebSocket 握手与双向通信；大模型回复的流式输出 |
 | [长连接：建立、心跳保活、断开检测与重连](<network-and-storage/长连接.md>) | 长连接的建立与鉴权；心跳与 NAT 映射、探活与心跳间隔；关闭的发起方、服务端空闲超时、正常关闭顺序与 HTTP 连接复用；异常断开、RST 与写入超时；NWPathMonitor 等网络状态判断；指数退避与抖动、网络切换重连、消息序号补齐；WebSocket 心跳与重连示例 |
 | [TCP 连接关闭：四次挥手、TIME_WAIT 与 2MSL](<network-and-storage/TCP 连接关闭.md>) | 四次挥手的过程、状态与半关闭；MSL 与 2MSL、TIME_WAIT 重传最后一个 ACK 与让旧报文过期；连接控制块、各关闭状态的等待事件与持续时间、TIME_WAIT 堆积与端口耗尽、CLOSE_WAIT 堆积 |
-| [消息分帧与序列化格式：分隔符、长度前缀、文本与二进制](<network-and-storage/消息分帧与序列化格式.md>) | TCP 字节流与应用层协议；分隔符分帧与长度前缀分帧、大端序与长度校验；接收方确定数据格式的方式；文本格式与二进制格式的字节表示、固定开销与按字节增长的开销、Base64 与字段名重复、基于共享结构定义的二进制序列化及取舍 |
+| [消息分帧与序列化格式：分隔符、长度前缀、文本与二进制](<network-and-storage/消息分帧与序列化格式.md>) | TCP 字节流与应用层协议；分隔符分帧与长度前缀分帧、大端序与长度校验；接收方确定数据格式的方式；文本格式与二进制格式的字节表示、固定开销与按字节增长的开销、Base64 与字段名重复、基于共享结构定义的二进制序列化、接口描述文件与类型标注、Protocol Buffers 字段编号及取舍 |
 | [字符编码：ASCII、Unicode、UTF-8 与 URL 编码](<network-and-storage/字符编码.md>) | 字节与字符编码；ASCII 单字节编码；Unicode 码点与有效位数；UTF-8 字节格式、解码与编码步骤、字符边界与 ASCII 兼容；URL 百分号编码的两层解码；HTTP/1.1 头部的 ASCII 字符与按字节解析 |
 | [移动端远程推送：APNs、FCM 与厂商通道](<network-and-storage/移动端远程推送.md>) | 系统推送通道与 NAT、推送链路角色、device token 注册、服务端调用推送服务器、长连接与心跳；iOS 与 Android 的通知展示、通知消息与透传消息；点击后启动应用：iOS 冷启动与热启动的点击回调、PendingIntent 与 Activity；deeplink 路由与页面就绪前暂存 deeplink；两端差异汇总 |
 | [iOS 文件存储](<network-and-storage/iOS 文件存储.md>) | Documents、Application Support、Caches 和 tmp 的用途、清理与备份规则 |
@@ -129,6 +129,7 @@
 | [macOS 隔离标记](<operating-systems/macOS 隔离标记.md>) | 隔离标记的含义、首次打开时的影响，以及查看与移除 |
 | [内核、用户态与系统调用](<operating-systems/内核、用户态与系统调用.md>) | 内核的职责、用户态与内核态、系统调用，以及进入内核、线程阻塞与线程切换的区别 |
 | [文件描述符、管道与 epoll](<operating-systems/文件描述符、管道与 epoll.md>) | 文件描述符、管道与 Shell 中的 \|、eventfd、epoll 的注册与等待、epoll_wait 的超时参数、阻塞等待与忙等 |
+| [文件锁：flock 与进程间互斥](<operating-systems/文件锁.md>) | 进程内的锁与进程间互斥、flock 的共享锁、排他锁、解锁与非阻塞标志、加锁示例、锁的释放时机、建议性锁 |
 
 ## 文档锚点、内部链接与交叉引用
 
