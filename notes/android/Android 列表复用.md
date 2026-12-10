@@ -112,14 +112,67 @@ RecyclerView（ViewGroup）
 
 每一行都有 id 为 `title` 的控件，所以 `NoteViewHolder` 调用 `itemView.findViewById()`，把查找范围限定在当前行，见[从资源 ID 获取内容](<Android 资源与 R 类.md#从资源-id-获取内容>)。
 
-## 创建、绑定与复用流程
+## 创建、绑定与复用：流程与收益
 
-1. RecyclerView 需要新的 ViewHolder 时，调用 Adapter 的 `onCreateViewHolder`，传入父容器和视图类型。Adapter 创建列表项根视图和 ViewHolder，返回 ViewHolder。
+1. RecyclerView 需要新的 ViewHolder 时，调用 Adapter 的 `onCreateViewHolder`，传入父容器和视图类型。视图类型见下文[视图类型 viewType 与多种列表项布局](#视图类型-viewtype-与多种列表项布局)。Adapter 创建列表项根视图和 ViewHolder，返回 ViewHolder。
 2. RecyclerView 要显示某个位置的数据时，调用 Adapter 的 `onBindViewHolder`，传入 ViewHolder 和数据位置。Adapter 读取该位置的数据，更新控件。
-3. 列表滚动后，移出屏幕的 ViewHolder 进入缓存或回收池。之后 RecyclerView 取出视图类型相同的 ViewHolder 重新使用，不再新建对象。
+3. 列表滚动后，移出屏幕的 ViewHolder 进入缓存或回收池。之后 RecyclerView 取出视图类型相同的 ViewHolder 重新使用，不再新建对象。缓存的层级见下文[RecyclerView 的四级缓存](#recyclerview-的四级缓存)。
 4. 同一个 ViewHolder 改为展示另一项数据时，Adapter 必须重设所有随数据变化的展示状态，包括文字、图片、选中状态和显隐状态。漏设的状态会保留上一项的内容。
 
 一个 ViewHolder 可以先展示数据 A，再展示数据 B。所以 ViewHolder 的数量通常少于数据总数，绑定时也不一定新建 ViewHolder。如果 ViewHolder 从缓存中取出且内容仍然有效，RecyclerView 可能直接显示，不调用 `onBindViewHolder`；列表项重新可见时不一定触发完整绑定。
+
+逐条 `addView` 指为每条数据创建一个 View，再调用 `ViewGroup.addView()` 把 View 加入容器，例如把 1000 个 View 加进 ScrollView 中的 LinearLayout。inflate 指解析 XML 布局文件并创建其中的 View 对象。以 1000 条数据、屏幕同时显示 10 条为例，两种做法的开销如下：
+
+| 开销 | 逐条 addView | RecyclerView |
+| --- | --- | --- |
+| 创建 View | 执行 1000 次 inflate，全部在主线程完成 | 只创建十几个 ViewHolder，之后滚动时复用 |
+| 内存 | 1000 个 View 和 View 引用的图片一直占用内存 | 只有十几个 View 占用内存 |
+| 测量和布局 | 容器每次重新布局都要遍历 1000 个子 View | 只测量和布局屏幕上的十几个 View |
+| 滚动时的工作 | 只修改滚动偏移 | 每露出一行，执行一次数据绑定 |
+
+## 视图类型 viewType 与多种列表项布局
+
+视图类型（`viewType`）是一个整数，标识一个列表项使用哪一种布局。RecyclerView 调用 Adapter 的 `getItemViewType(position)` 取得某个位置的视图类型。返回值相同的列表项使用同一种布局，这些列表项的 ViewHolder 可以互相复用。Adapter 没有重写 `getItemViewType` 时，该方法对所有位置返回 0，整个列表只有一种视图类型。
+
+一个列表可以包含多种布局，例如纯文字帖子和带图帖子。纯文字帖子的 ViewHolder 中没有 ImageView，带图帖子拿到这个 ViewHolder 后无法显示图片。所以 RecyclerView 复用时只取视图类型相同的 ViewHolder，新建时把视图类型传给 `onCreateViewHolder`，由 Adapter 按类型创建。
+
+```kotlin
+class FeedAdapter(private val posts: List<Post>) :
+    RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    // RecyclerView 用这个方法询问每个位置的视图类型
+    override fun getItemViewType(position: Int): Int =
+        if (posts[position].imageUrl == null) TYPE_TEXT else TYPE_IMAGE
+
+    // 缓存中没有可用的 ViewHolder 时，RecyclerView 传入 viewType，Adapter 按类型创建
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_TEXT) {
+            TextHolder(inflater.inflate(R.layout.item_text, parent, false))
+        } else {
+            ImageHolder(inflater.inflate(R.layout.item_image, parent, false))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) { /* 绑定数据 */ }
+
+    override fun getItemCount() = posts.size
+
+    companion object {
+        const val TYPE_TEXT = 0
+        const val TYPE_IMAGE = 1
+    }
+}
+```
+
+例如第 12 条是带图帖子。第 12 条滚入屏幕时，RecyclerView 调用 `getItemViewType(12)` 得到 1，再到缓存中查找视图类型为 1 的 ViewHolder：
+
+- 找到时，RecyclerView 取出这个 ViewHolder，调用 `onBindViewHolder` 绑定第 12 条的数据。
+- 没找到时，RecyclerView 调用 `onCreateViewHolder(parent, 1)`，Adapter 新建一个 `ImageHolder`。缓存中即使有闲置的 `TextHolder`，RecyclerView 也不使用。
+
+缓存按视图类型分组存放 ViewHolder 的方式见下文[RecyclerView 的四级缓存](#recyclerview-的四级缓存)。
+
+`viewType` 的作用与 UITableView 的 reuseIdentifier 相同。reuseIdentifier 是区分不同种类 Cell 的字符串，UITableView 只返回标识相同的可重用 Cell，见[UITableView 的重用机制](<../ios/UIKit 布局、列表与 MVVM.md#uitableview-的重用机制>)。两者的类型不同：reuseIdentifier 是字符串，`viewType` 是整数。
 
 ## 局部更新与性能边界
 
@@ -137,7 +190,7 @@ ViewHolder 规范了列表项的管理，并减少重复的控件查找；复用
 
 RecyclerView 只为可见位置准备行 View，所以滚动时不能只修改一个滚动偏移，还要拆掉移出屏幕的行、补上新露出的行。`recyclerView.scrollBy(0, dy)` 的工作由 LayoutManager 完成；竖直排列的 `LinearLayoutManager` 在 `scrollVerticallyBy()` 中按顺序做三步：
 
-1. 回收：按“移动 dy 之后”的位置判断，把完全移出列表顶部的行从 RecyclerView 上拆下，放进缓存。
+1. 回收：按“移动 dy 之后”的位置判断，把完全移出列表顶部的行从 RecyclerView 上拆下，放进缓存。缓存的层级见下文[RecyclerView 的四级缓存](#recyclerview-的四级缓存)。
 2. 填充：给底部新露出的空位补行。先从缓存取出或调用 `onCreateViewHolder` 新建行 View，再调用 `onBindViewHolder` 绑定数据，最后测量并布局这一行。
 3. 平移：对每一行调用 `offsetTopAndBottom(-dy)`，把行的 top 和 bottom 各减去 dy。
 
@@ -154,6 +207,79 @@ RecyclerView 只为可见位置准备行 View，所以滚动时不能只修改�
 下一帧再滚 100 px 时，第 0 行的 bottom 变为 −50，整行不可见，第 0 行的 View 进入缓存，之后可以复用给其他位置。
 
 三步中填充最耗时：绑定数据执行业务代码，测量和布局还要遍历这一行的 View 树。所以滚动开销主要取决于这一帧有多少新行露出。上例每滚过 200 px 补一行，连续滚动 2000 px 约绑定并布局 10 行。
+
+## RecyclerView 的四级缓存
+
+Recycler 是 RecyclerView 内部管理 ViewHolder 缓存的对象。LayoutManager 需要某个位置的 ViewHolder 时向 Recycler 索要，行移出屏幕后把 ViewHolder 交还给 Recycler。Recycler 把 ViewHolder 分四级存放。
+
+### 查找顺序与回收去向
+
+LayoutManager 索要某个位置的 ViewHolder 时，Recycler 按下表顺序查找，命中即返回：
+
+| 顺序 | 缓存 | 存放内容 | 匹配方式 | 取出后是否重新绑定 |
+| --- | --- | --- | --- | --- |
+| 1 | Scrap（`mAttachedScrap`、`mChangedScrap`） | 一次布局过程中从屏幕上临时摘下的 ViewHolder | 按位置 | 数据没变的不重新绑定；被 `notifyItemChanged` 标记过的重新绑定 |
+| 2 | `mCachedViews` | 刚移出屏幕的 ViewHolder，默认最多 2 个，保留原位置和数据 | 按位置 | 否 |
+| 3 | `ViewCacheExtension` | 开发者自定义的缓存，默认为空 | 由开发者决定 | 由开发者决定 |
+| 4 | `RecycledViewPool`（回收池） | 按视图类型分组存放，每种类型默认最多 5 个，原数据视为失效 | 按视图类型 | 是 |
+
+四级都没有命中时，Recycler 调用 `onCreateViewHolder` 新建 ViewHolder，再调用 `onBindViewHolder` 绑定数据。
+
+ViewHolder 移出屏幕后先进入 `mCachedViews`。`mCachedViews` 已满时，最早进入的 ViewHolder 被移到 `RecycledViewPool`。`RecycledViewPool` 中该视图类型的 ViewHolder 已满时，Recycler 丢弃这个 ViewHolder。
+
+`mCachedViews` 让小幅来回滚动免去绑定，`RecycledViewPool` 让持续滚动免去创建。
+
+### 持续滚动与回滚的示例
+
+列表只有一种视图类型，屏幕显示第 0～9 行，手指向上推动列表：
+
+1. 第 0、1 行移出屏幕，两个 ViewHolder 进入 `mCachedViews`。第 10、11 行露出时，`mCachedViews` 中没有位置为 10、11 的 ViewHolder，`RecycledViewPool` 为空，Recycler 调用 `onCreateViewHolder` 新建。
+2. 第 2 行移出屏幕。`mCachedViews` 已满，第 0 行的 ViewHolder 被移到 `RecycledViewPool`。
+3. 第 12 行露出。`mCachedViews` 中没有位置为 12 的 ViewHolder，Recycler 从 `RecycledViewPool` 取出原属于第 0 行的 ViewHolder，调用 `onBindViewHolder` 写入第 12 行的数据。
+4. 如果手指此时改为向下拉，第 2 行重新露出。第 2 行的 ViewHolder 还在 `mCachedViews` 中，位置匹配，Recycler 直接把这个 ViewHolder 放回屏幕，不调用 `onBindViewHolder`。
+5. 如果手指继续向上推，每露出一行都重复第 2、3 步，只执行一次 `onBindViewHolder`。
+
+### Scrap 与 mCachedViews 的差别
+
+Scrap 和 `mCachedViews` 都按位置匹配，两者存放的 ViewHolder 来源不同：Scrap 存放仍要显示在屏幕上的行的 ViewHolder，`mCachedViews` 存放已经移出屏幕的行的 ViewHolder。
+
+布局指 RecyclerView 重新计算每一行位置的一次过程，由 `notifyItemInserted` 等数据变更通知或 `requestLayout()` 触发。布局开始时，LayoutManager 把屏幕上的全部 ViewHolder 摘下放入 Scrap，再从第一个位置开始逐个取回并摆放。这样无论数据怎样变化，LayoutManager 都用同一套从头填充的流程。
+
+手指滚动列表时只执行上文[回收、填充与平移](#recyclerview-的滚动过程回收填充与平移)三步，不触发布局，所以滚动过程中 Scrap 始终为空。
+
+| 对比项 | Scrap | `mCachedViews` |
+| --- | --- | --- |
+| 存放谁 | 布局开始时还在屏幕上的行 | 滚动中移出屏幕的行 |
+| 何时放入 | 一次布局开始时 | 行移出屏幕时 |
+| 何时清空 | 这一次布局结束时 | 一直保留，直到被后移出的 ViewHolder 挤到 `RecycledViewPool` |
+| 容量 | 无上限，屏幕上有几行就放几个 | 默认 2 个 |
+| 解决的问题 | 数据变更后重新摆放屏幕上的行时，免创建、免绑定 | 小幅回滚时，免创建、免绑定 |
+
+例如屏幕显示第 0～9 行，代码调用 `notifyItemInserted(3)`：
+
+1. 布局开始，LayoutManager 把屏幕上 10 个 ViewHolder 全部放入 Scrap。
+2. LayoutManager 从上往下填充。位置 0、1、2 从 Scrap 按位置取回原来的 ViewHolder，不重新绑定。
+3. 位置 3 是新插入的数据，Scrap 和 `mCachedViews` 中都没有。Recycler 从 `RecycledViewPool` 取出或新建一个 ViewHolder，再绑定数据。
+4. 位置 4～9 是原来的第 3～8 行，从 Scrap 取回，不重新绑定。
+5. 原来的第 9 行被挤出屏幕，第 9 行的 ViewHolder 留在 Scrap 中没有被取回。布局结束后，Recycler 回收这个 ViewHolder，ViewHolder 进入 `mCachedViews`，Scrap 清空。
+
+### 缓存中的 ViewHolder 持有的图片
+
+Bitmap 是 Android 中保存解码后图片像素的对象，内存占用的计算见[OOM 与 Bitmap 内存](<Android 内存泄漏与 OOM.md#oom-与-bitmap-内存>)。
+
+RecyclerView 回收 ViewHolder 时不释放图片。ViewHolder 进入 `mCachedViews` 或 `RecycledViewPool` 后，ViewHolder 中的 ImageView 仍然引用原来的 Bitmap，Bitmap 继续占用内存。
+
+ImageView 在两个时机断开对旧 Bitmap 的引用：
+
+- ViewHolder 被复用，`onBindViewHolder` 给 ImageView 设置了新图片。
+- 开发者在 Adapter 的 `onViewRecycled` 回调中清空 ImageView。RecyclerView 把 ViewHolder 放入 `RecycledViewPool` 前调用 `onViewRecycled`。
+
+断开引用后，Bitmap 的内存何时释放取决于还有哪些对象引用这个 Bitmap：
+
+- 代码直接调用 `setImageBitmap`，且没有其他对象引用这个 Bitmap 时，Bitmap 成为垃圾。垃圾回收器回收 Bitmap 时释放像素内存。
+- 使用 Glide 这类图片加载库时，图片加载库把 Bitmap 移入内存缓存，同一张图片再次显示时直接取用。内存缓存按最近最少使用的规则淘汰 Bitmap，规则见[LRU 缓存](<../data-structures/LRU 缓存.md>)。被淘汰的 Bitmap 进入 Bitmap 复用池，解码新图片时重用这块内存。Bitmap 被复用池淘汰后才释放。
+
+RecyclerView 节省图片内存的原因是 ViewHolder 的数量有上限。例如屏幕上 10 行，`mCachedViews` 最多 2 个，`RecycledViewPool` 最多 5 个，被 View 引用的图片最多约 17 张；逐条 `addView` 展示 1000 条数据时是 1000 张。
 
 ## 跳转到指定位置：scrollToPositionWithOffset
 
