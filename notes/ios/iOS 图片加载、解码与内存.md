@@ -69,7 +69,7 @@ avatarImageView.kf.setImage(
 
 例如，第一次显示头像时没有缓存，Kingfisher 下载图片。再次使用同一地址时，缓存仍然有效，Kingfisher 就直接复用图片；缓存过期或被清除后，Kingfisher 重新下载。
 
-依赖接入见 [Swift 第三方库与依赖接入](<../engineering/Xcode 工程管理与自动化测试.md#swift-第三方库与依赖接入>)。
+依赖接入见 [Swift 第三方库与依赖接入](<../engineering/Xcode 工程管理与构建.md#swift-第三方库与依赖接入>)。
 
 ## 下载数据与解码像素
 

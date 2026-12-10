@@ -1,0 +1,225 @@
+# XCTest 与 UI 自动化测试
+
+[返回笔记目录](../README.md)
+
+## 本文目录
+
+- [自动化测试与断言](#自动化测试与断言)
+  - [XCTest 与 Swift Testing](#xctest-与-swift-testing)
+- [UI 测试与设备端 Driver](#ui-测试与设备端-driver)
+  - [UI 测试与目标 App](#ui-测试与目标-app)
+  - [命令行工具与设备端 Driver](#命令行工具与设备端-driver)
+  - [无障碍快照与截图](#无障碍快照与截图)
+  - [界面静止等待与元素位置稳定](#界面静止等待与元素位置稳定)
+- [测试的创建与运行](#测试的创建与运行)
+  - [创建和运行 XCTestCase](#创建和运行-xctestcase)
+  - [Scheme 与测试计划](#scheme-与测试计划)
+  - [宿主 App、运行环境与构建范围](#宿主-app运行环境与构建范围)
+
+## 自动化测试与断言
+
+自动化测试把“准备数据 → 执行操作 → 检查结果”写成程序，由工具重复执行。单元测试直接验证函数或状态逻辑；UI 自动化测试通过操作界面验证交互流程。AI 可以帮助生成用例和代码；测试是否通过，由实际执行时的断言结果决定。测试通过只说明被覆盖的场景符合预期，未覆盖的场景仍可能有问题。
+
+下面用“在数组中按 ID 查找评论”演示单元测试：数组包含 A、B、C，查找 B 应返回 B；查找不存在的 D 或查询空数组应返回 nil。示例数据由测试代码构造，不依赖网络接口：
+
+```swift
+import XCTest
+
+final class CommentTests: XCTestCase {
+    struct Comment {
+        let id: String
+        let text: String
+    }
+
+    func findComment(id: String, in comments: [Comment]) -> Comment? {
+        comments.first { $0.id == id }
+    }
+
+    func testFindExistingComment() {
+        let comments = [
+            Comment(id: "A", text: "评论 A"),
+            Comment(id: "B", text: "评论 B"),
+            Comment(id: "C", text: "评论 C")
+        ]
+        let result = findComment(id: "B", in: comments)
+        XCTAssertEqual(result?.id, "B")
+    }
+
+    func testMissingComment() {
+        let result = findComment(id: "D", in: [Comment(id: "A", text: "评论 A")])
+        XCTAssertNil(result)
+    }
+
+    func testEmptyList() {
+        XCTAssertNil(findComment(id: "B", in: []))
+    }
+}
+```
+
+`XCTAssertEqual` 检查两值相等，`XCTAssertNil` 检查结果为空；不满足预期就报告失败。若误把查找实现改成无条件返回 `comments.first`，前两项会失败：查 B 却得到 A，查 D 也错误地得到 A。空列表用例仍然通过，因为 `comments.first` 对空数组同样返回 nil；这说明需要用多个用例覆盖不同情况。
+
+测试代码由 XCTest 的测试运行器执行。开发者不用手动进入页面，也不用在 `main.swift`、AppDelegate 或页面里创建测试类并调用测试方法。启动测试后，测试运行器负责创建测试实例、调用符合规则的测试方法、收集断言结果。页面里手动构造数据也可验证逻辑，区别见[页面验证与独立验证](<设计模式与 Swift 实践.md#独立验证与页面验证>)。
+
+### XCTest 与 Swift Testing
+
+| 对比 | XCTest | Swift Testing |
+|-|-|-|
+| 导入 | `import XCTest` | `import Testing` |
+| 测试组织 | 类继承 `XCTestCase` | 可使用结构体、类或独立函数 |
+| 标记测试 | 无参数、返回 Void，方法名以 `test` 开头 | 使用 `@Test` 标记函数 |
+| 检查预期 | `XCTAssertEqual(a, b)`、`XCTAssertNil(value)` 等 | `#expect(a == b)`、`#expect(value == nil)` 等 |
+| 主要适用范围 | 单元、集成、UI、性能测试 | 单元、集成测试 |
+
+二者可以在同一个测试 Target 中共存。新建文件时选项中的 `Language: Swift` 只表示代码语言；继承 `XCTestCase`、使用 `XCTAssert...` 的测试属于 XCTest，与用 Swift 语言编写无关。
+
+## UI 测试与设备端 Driver
+
+### UI 测试与目标 App
+
+`XCTest` 是 Apple 提供的测试框架，支持单元测试、集成测试、UI 测试和性能测试。单元测试调用被测函数并检查结果；UI 测试通过测试运行程序启动或激活 App、查找控件、执行输入，再检查界面状态。UI 测试代码通常在独立的测试运行程序中执行，与被测 App 分属不同进程。
+
+`XCUIApplication` 是 XCTest 中代表某个 App、供 UI 测试查询和控制的对象。创建 `XCUIApplication` 对象不会启动 App，调用 `launch()` 才会启动：
+
+```swift
+// 使用 UI 测试目标中配置的目标 App。
+let configuredApp = XCUIApplication()
+
+// 显式指定目标 App。
+let specifiedApp = XCUIApplication(bundleIdentifier: "com.example.Demo")
+specifiedApp.launch()
+```
+
+`bundleIdentifier` 使用 App 的应用标识，即用于区分应用的 `CFBundleIdentifier` 值，例如 `com.example.Demo`。显示在主屏幕上的名称可能与应用标识不同。`XCUIApplication()` 使用 UI 测试目标中配置的目标 App，与当前前台显示哪个 App 无关。
+
+`launch()` 启动 App，并在必要时重新启动已经运行的目标 App。需要保留现有运行状态并切到前台时，可使用 `activate()`；需要结束 App 进程时，可使用 `terminate()`。
+
+`XCUIElement` 是 UI 测试中代表一个可查询界面元素的对象。测试按元素类型、标签或无障碍标识定位按钮和输入框，再调用公开 UI 测试方法执行操作。例如，App 已为保存按钮设置 `accessibilityIdentifier = "saveButton"`：
+
+```swift
+import XCTest
+
+final class DemoUITests: XCTestCase {
+    func testSave() {
+        let app = XCUIApplication(bundleIdentifier: "com.example.Demo")
+        app.launch()
+
+        let saveButton = app.buttons["saveButton"]
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 5))
+        saveButton.tap()
+
+        XCTAssertTrue(app.staticTexts["已保存"].waitForExistence(timeout: 5))
+    }
+}
+```
+
+测试先等待按钮出现，再点击按钮，最后检查完成提示。`waitForExistence(timeout:)` 在给定时限内等待元素出现。元素存在时仍可能被遮挡或不可交互；用例要求按钮可点击时，还应检查 `isHittable` 或等待对应的可交互条件。`tap()` 执行完只说明点击已经发出；保存是否成功，要靠最后一步检查“已保存”提示来确认。
+
+### 命令行工具与设备端 Driver
+
+命令行工具（CLI）是接收命令名称和参数并执行工作的程序。设备端 Driver 是运行在设备上、接收自动化请求并调用设备操作能力的程序。这里的 Driver 指自动化执行程序，与硬件驱动无关；Driver 是各工具自己的叫法，Apple 没有规定统一的组件名称。
+
+`ios-use` 是第三方命令行工具。`dom`、`tap`、`swipe`、`input` 等命令名称及参数由工具作者定义。Apple 只提供 XCTest 及相关 UI 测试能力；工具把这些能力组织成自己的请求和执行方式。命令类别可以包括：
+
+| 能力 | 工具命令示例 | 输入或结果 |
+| --- | --- | --- |
+| 读取界面 | `dom` | 返回可访问元素的名称、类型、状态和区域 |
+| 模拟操作 | `tap`、`longpress`、`swipe` | 根据元素或坐标执行点击、长按或滑动 |
+| 输入文字 | `input` | 向选定的可输入控件传入文本 |
+| 管理 App | `activateApp`、`terminateApp` | 使用应用标识激活或结束指定 App |
+| 获取画面 | `screenshot` | 返回屏幕截图 |
+| 系统操作 | `home`、`dismissAlert` | 返回主屏幕或按命令约定关闭弹窗 |
+
+各命令的具体参数和支持范围取决于工具版本。表中的名称是工具命令，与 XCTest 的方法名是两套名称。
+
+采用设备端 Driver 的 UI 操作链路通常为：
+
+```text
+AI 读取界面并选择动作
+    → 电脑上的 CLI 解析命令与参数
+    → CLI 将请求编码并通过设备连接发送
+    → 设备端 Driver 解析请求并选择处理方法
+    → Driver 查询元素或调用测试能力执行操作
+    → Driver 返回结果
+    → AI 再次观察界面并检查预期结果
+```
+
+例如，电脑执行 `tap` 命令后，CLI 先把目标元素或坐标编码成请求，再发送给 iPhone 上的 Driver。Driver 收到请求后解析操作类型，再调用设备上的 UI 测试能力。系统最终将输入事件交给前台 App，App 按正常事件处理流程响应。
+
+普通 UI 测试的操作步骤写在测试代码里，执行完就结束。Driver 要随时接收电脑发来的新请求，所以 Driver 通常是一个持续运行的测试方法：方法启动一个监听端口的服务，然后保持运行，收到请求就执行并返回结果。电脑上的 CLI 是客户端，Driver 是服务端。
+
+电脑与 USB 连接的 iPhone 之间通过 usbmuxd 建立连接。usbmuxd 是 macOS 的系统守护进程，即在后台持续运行的系统程序，负责在一条 USB 线上转发电脑与设备之间的多条连接。usbmuxd 在 UNIX domain socket `/var/run/usbmuxd` 上接受本机程序的请求，UNIX domain socket 的含义见 [Socket、文件系统路径与实际数据传递](<../ios/iOS 进程间通信与应用扩展.md#socket文件系统路径与实际数据传递>)。CLI 连接这个 socket，发出“连接某台设备的某个端口”的请求，请求中写明设备标识（UDID）和端口号。连接建立后，CLI 向这个 socket 写入的字节由 usbmuxd 经 USB 转交给设备上监听该端口的程序，反方向相同。模拟器运行在电脑上，CLI 直接用 TCP 连接本机端口。
+
+CLI 与 Driver 之间的请求格式由工具自己定义。例如 Appium 的 iOS 组件 WebDriverAgent（WDA）在设备上提供 HTTP 接口，请求和响应使用 JSON 文本；也有工具直接在 TCP 连接上使用“长度前缀 + 二进制序列化”的自定义帧。两种格式的区别见[消息分帧与序列化格式](<../network-and-storage/消息分帧与序列化格式.md>)。
+
+命令与 Apple API 不一定一一对应。某个工具可能按标签查找元素后调用 `XCUIElement.tap()`，也可能先取得区域、计算坐标，再合成按下和松开的输入事件。滑动可以通过坐标拖动能力实现。使用私有测试接口的工具还受系统和工具版本约束；私有接口属于特定版本的内部实现，Apple 不把私有接口作为公开 API 提供。
+
+部分 App 管理或设备管理命令可以由电脑直接调用设备服务，不一定经过 Driver。选择设备与选择 App 也是不同操作：建立连接只确定操作哪台设备；App 管理请求还需应用标识；后续 UI 操作作用于哪个 App，由工具的查询策略和当前前台状态决定。
+
+### 无障碍快照与截图
+
+无障碍信息是 App 向系统暴露的界面元素名称、类型、状态和操作语义。自动化工具可以读取某一时刻的元素快照，用这些信息定位控件。
+
+工具命令 `dom` 返回的结果通常是根据无障碍快照组织的元素树。这棵元素树与网页 DOM 无关，也只包含 `UIView` 层级中暴露为无障碍元素的部分。装饰视图可能不暴露为独立元素，多个子视图也可能合并为一个无障碍元素。自绘界面缺少元素信息时，可以用截图和坐标补充操作，但需要考虑屏幕尺寸与布局变化。
+
+元素快照和截图都只反映获取时的界面状态。列表刷新、弹窗出现或页面切换后，应重新查询，避免使用过期元素信息和坐标。AI 怎样把操作结果转成验收证据，见 [AI 辅助验收](<../ai/AI 辅助开发的检查与验证.md#ai-辅助验收>)。
+
+### 界面静止等待与元素位置稳定
+
+界面静止指被测 App 没有正在进行的动画，主线程也处于空闲状态，空闲的含义见[主线程 RunLoop 的事件来源](<../ios/RunLoop、Timer 与 CADisplayLink.md#主线程-runloop-的事件来源>)。`XCUIElement.tap()` 在操作前先等待界面静止；自己按坐标合成输入事件的工具，也要在计算坐标前等待。
+
+等待静止要设置上限。页面上有无限循环的动画时，App 一直不进入静止状态，没有上限的等待会耗尽整条命令的时间。
+
+静止之后取到的坐标仍可能过期，原因有两个：
+
+- 静止只描述检查那一刻的状态。App 可以在之后才修改布局，例如延后执行的代码把列表滚动到上次的位置，或代码不带动画地直接设置滚动位置。
+- 无障碍信息与界面由系统分别更新，界面变化后，无障碍快照中的元素区域可能还是旧值。
+
+按元素名称点击的工具可以在静止之后再确认一次元素位置：每隔一小段时间取一次快照，比较目标元素的区域，连续多次一致才认为位置稳定；超过时限仍不稳定就返回错误，不发出点击。
+
+例如每 50 毫秒取一次快照，要求连续 3 次一致。第一次取到目标元素在 y=300；第二次列表完成了滚动，取到 y=520，与上一次不一致，重新计数；之后连续 3 次都是 y=520，工具点击 y=520 处的位置。只取第一次快照就点击时，点击会落在 y=300 处的另一个元素上。
+
+## 测试的创建与运行
+
+### 创建和运行 XCTestCase
+
+1. 在 Xcode 的 `File → New → Target` 中选择对应平台的 `Unit Testing Bundle`。已有单元测试 Target 时直接复用。测试是否需要关联宿主 App，按[宿主与运行环境](#宿主-app运行环境与构建范围)判断。
+2. 用 `File → New → New File From Template → XCTest Unit Test` 创建文件。配置页 `Class` 填 `CommentTests`（不加 `.swift`），`Subclass of` 保持 `XCTestCase`，`Language` 选 Swift；类名填好后再点击 Next。
+3. 保存时选择测试 Target。对已有文件，在 File Inspector 的 `Target Membership` 确认归属。文件是否参与测试构建由 `Target Membership` 决定，与所在文件夹的名称无关。
+4. 让一个 Scheme 的 Test 操作包含这个测试 Target，或关联包含它的测试计划；具体关系见[Scheme 与测试计划](#scheme-与测试计划)。
+5. 选择适用的运行目的地。macOS 测试可以选择 `My Mac`；iOS 测试选择适用的设备或模拟器。点击测试方法左侧菱形里的播放按钮运行单项；`Product → Test` 执行当前配置选中的测试。运行器会编译所需代码并执行测试，绿色／红色表示通过／失败，失败时查看对应断言信息。
+
+被测代码若和测试文件一起编译进测试 Target，可以直接调用。若来自另外一个 Swift 模块，则导入实际模块名；访问其 internal 成员时，需要该模块启用 `Enable Testability`，并使用 `@testable import 模块名`。`@testable` 只开放 internal 成员，private 成员仍不可见；目标依赖和链接仍需单独配置。被测算法位于命令行可执行 Target 时，可以把算法源文件直接加入测试 Target，测试代码就无需导入那个可执行模块。
+
+### Scheme 与测试计划
+
+Scheme 是构建、运行、测试等操作的执行方案。Scheme 和 Target 是不同概念：Scheme 决定执行哪些操作、使用什么配置；Target 决定构建什么。两者的名称经常相同。
+
+| Scheme 中的配置 | 作用或例子 |
+|-|-|
+| Build 中的 Target 列表及操作勾选 | 指定哪些 Target 参与 Run、Test、Archive 等操作 |
+| 各操作的 Build Configuration | 例如 Test 使用 Debug，采用各 Target 对应的构建设置 |
+| Run 的 Executable | 例如构建后启动 DemoApp.app |
+| 调试器、启动参数和环境变量 | 是否连接调试器，以及向运行进程传入哪些值 |
+| Test 中的测试目标或测试计划 | 决定测试操作要执行哪些测试 |
+
+测试计划通常保存为 `.xctestplan`，集中选择测试 Target、测试类、方法，并保存一套或多套测试配置。其常见选项包括：
+
+| 测试计划选项 | 用途 |
+|-|-|
+| 语言、地区 | 验证中文／英文等环境下的表现 |
+| 启动参数、环境变量 | 向被测进程传值；自定义值需要相应代码读取和处理，不会自动模拟网络错误等行为 |
+| 执行顺序、重复方式、超时 | 检查顺序依赖、偶发问题和超时 |
+| 诊断检查 | 例如 Address Sanitizer、Thread Sanitizer、Main Thread Checker |
+| 代码覆盖率 | 记录测试实际执行过的代码范围 |
+
+例如同一套界面测试可在“中文＋中国地区”和“英文＋美国地区”两套配置下分别执行。测试计划中的配置与 Debug／Release 构建配置是两回事；部分运行参数既可以写在测试计划中，也可以写在 Scheme 中。测试计划是可选的，Scheme 也可以直接列出测试 Target。
+
+### 宿主 App、运行环境与构建范围
+
+**宿主 App** 是承载单元测试运行的 App。使用宿主的 XCTest 单元测试，会先准备并启动宿主 App，再将测试包加载到它的进程里，由 XCTest 执行测试；这个过程中开发者同样不用在 App 入口创建测试类。无宿主的测试配置由系统测试运行器承载，例如独立的 macOS 算法测试。以上进程关系只适用于单元测试；UI 测试的代码运行在独立的测试运行程序中，与被测 App 分属不同进程。
+
+**运行环境** 是代码执行时已经具备的系统能力、服务和状态。例如“加载当前用户评论”可能依赖登录用户 ID、配置好的网络服务、已打开的缓存数据库。App 启动可能初始化其中一些服务，测试也可以自行初始化或注入模拟对象；是否需要宿主，取决于真实依赖和平台／测试工具支持。
+
+`twoSum([2, 7, 11, 15], 9)` 只依赖输入值；前面的评论查找示例也使用测试自己构造的数组。因此这两个例子都不需要宿主 App。**宿主 App 只承载测试运行，测试数据从哪里来由测试代码决定，**可以是构造值、文件、Mock 或真实接口。
+
+点击某个测试方法的菱形，只限定执行哪项测试。构建阶段仍要编译测试 Target、所需依赖，以及 Scheme 中为 Test 启用的其他目标，编译范围比被点击的函数大得多。

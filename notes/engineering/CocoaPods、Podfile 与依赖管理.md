@@ -172,13 +172,13 @@ podspec 的编译设置是一组属性，这些属性决定编译器和链接器
 
 ### pod_target_xcconfig 与 user_target_xcconfig
 
-build setting 是 Xcode 的一个键值对，每个键控制编译器或链接器的一个行为，常见的键见 [构建设置与 Debug／Release](<Xcode 工程管理与自动化测试.md#构建设置与-debugrelease>)。`pod_target_xcconfig` 接收一组 build setting，CocoaPods 把这组键值写进这个 Pod 的构建配置。
+build setting 是 Xcode 的一个键值对，每个键控制编译器或链接器的一个行为，常见的键见 [构建设置与 Debug／Release](<Xcode 工程管理与构建.md#构建设置与-debugrelease>)。`pod_target_xcconfig` 接收一组 build setting，CocoaPods 把这组键值写进这个 Pod 的构建配置。
 
 | 键 | 作用 |
 | --- | --- |
 | `SWIFT_ACTIVE_COMPILATION_CONDITIONS` | 定义 Swift 条件编译标记，Swift 代码用 `#if 标记名` 判断 |
 | `GCC_PREPROCESSOR_DEFINITIONS` | 定义 C 和 Objective-C 的预处理宏，Objective-C 代码用 `#if 宏名` 判断 |
-| `OTHER_LDFLAGS` | 给链接器追加参数，例如 `-ObjC`，原因见 [静态库的目标文件提取与代码裁剪](<Xcode 工程管理与自动化测试.md#静态库的目标文件提取与代码裁剪>) |
+| `OTHER_LDFLAGS` | 给链接器追加参数，例如 `-ObjC`，原因见 [静态库的目标文件提取与代码裁剪](<Xcode 工程管理与构建.md#静态库的目标文件提取与代码裁剪>) |
 | `CLANG_ENABLE_OBJC_WEAK` | 允许手动管理引用计数的 Objective-C 文件使用 `__weak` |
 
 一个开关要同时对 Swift 文件和 Objective-C 文件生效时，前两个键成对出现：
@@ -217,7 +217,7 @@ ARC（自动引用计数）是编译器自动插入 retain 和 release 调用的
 
 弱链接是指 App 启动时允许这个 framework 不存在。运行 App 的系统版本缺少被弱链接的 framework 时，App 仍能启动，framework 中的符号地址为空，代码在使用前需要先判断系统版本。普通链接的 framework 不存在时，App 在启动阶段终止。
 
-`use_frameworks!` 是 Podfile 的指令，让 CocoaPods 把每个 Pod 构建成 framework，默认是动态 framework。`static_framework = true` 让这个 Pod 在 `use_frameworks!` 生效时仍按静态方式链接。两种链接方式的区别见 [静态链接与动态链接的取舍](<Xcode 工程管理与自动化测试.md#静态链接与动态链接的取舍>)。
+`use_frameworks!` 是 Podfile 的指令，让 CocoaPods 把每个 Pod 构建成 framework，默认是动态 framework。`static_framework = true` 让这个 Pod 在 `use_frameworks!` 生效时仍按静态方式链接。两种链接方式的区别见 [静态链接与动态链接的取舍](<Xcode 工程管理与构建.md#静态链接与动态链接的取舍>)。
 
 ### 头文件与模块
 

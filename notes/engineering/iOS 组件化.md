@@ -71,7 +71,7 @@ final class ExportPage: UIViewController {
 
 依赖应具有明确方向。例如“页面 → 导出接口”“导出实现 → 导出接口”，应用的组装代码负责把实现交给页面。避免两个组件互相直接依赖对方的内部类型，否则修改容易在两个组件之间传播。
 
-工程打包和加载的区别见 [编译、链接、嵌入与装载](<Xcode 工程管理与自动化测试.md#编译链接嵌入与装载>)；CocoaPods 的集成机制见 [CocoaPods、Podfile 与依赖管理](<CocoaPods、Podfile 与依赖管理.md>)。
+工程打包和加载的区别见 [编译、链接、嵌入与装载](<Xcode 工程管理与构建.md#编译链接嵌入与装载>)；CocoaPods 的集成机制见 [CocoaPods、Podfile 与依赖管理](<CocoaPods、Podfile 与依赖管理.md>)。
 
 ### SDK、API 与交付形式
 

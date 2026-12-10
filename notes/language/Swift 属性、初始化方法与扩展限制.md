@@ -42,7 +42,7 @@ var age: Int {
 
 计算属性不在实例中占用存储，读写时运行 get／set 中的代码，这些代码可以读写其他存储属性。编译器优化后，简单的属性访问可能直接变成一次内存读写，机器码中不一定有独立的 getter／setter 函数调用。
 
-Xcode 索引可以将实例属性的隐式 getter／setter 分类为 `InstanceMethod`，子类别分别为 `AccessorGetter`／`AccessorSetter`，因此显示 M 图标；属性本身显示 P。声明处与赋值处的具体记录见[P／M 图标与源码位置](<../engineering/Xcode 工程管理与自动化测试.md#属性访问器与索引记录>)。索引记录的是源码层面的符号，与优化后的机器码中是否保留 getter／setter 调用无关。
+Xcode 索引可以将实例属性的隐式 getter／setter 分类为 `InstanceMethod`，子类别分别为 `AccessorGetter`／`AccessorSetter`，因此显示 M 图标；属性本身显示 P。声明处与赋值处的具体记录见[P／M 图标与源码位置](<../engineering/Xcode 工程管理与构建.md#属性访问器与索引记录>)。索引记录的是源码层面的符号，与优化后的机器码中是否保留 getter／setter 调用无关。
 
 ### 实例 lazy 存储属性
 

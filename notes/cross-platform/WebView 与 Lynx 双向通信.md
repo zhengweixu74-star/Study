@@ -213,7 +213,7 @@ Swift 创建 `script` 时只创建了字符串，JS 还没有执行。JS 函数�
 
 **`NativeModules` 是 Lynx 提供给 JS 的原生模块访问入口。原生侧实现模块、导出方法并注册模块后，JS 才能通过模块名和方法名调用原生能力。**
 
-这里的“原生模块”是一组提供给 JS 调用的原生功能，iOS 中通常用一个类实现。Lynx 原生模块与 Swift／Xcode 的编译模块是两个概念：一个 App 或 Framework 编译模块中可以定义多个 Lynx 原生模块，无需为每个 Lynx 原生模块建立 Target。编译模块的定义见[Target、模块和产物](<../engineering/Xcode 工程管理与自动化测试.md#target模块与构建产物>)。
+这里的“原生模块”是一组提供给 JS 调用的原生功能，iOS 中通常用一个类实现。Lynx 原生模块与 Swift／Xcode 的编译模块是两个概念：一个 App 或 Framework 编译模块中可以定义多个 Lynx 原生模块，无需为每个 Lynx 原生模块建立 Target。编译模块的定义见[Target、模块和产物](<../engineering/Xcode 工程管理与构建.md#target模块与构建产物>)。
 
 下面按公开 SDK 的 Swift 写法示意。宿主需要先导入实际 SDK 提供的 `LynxModule` 声明：
 
