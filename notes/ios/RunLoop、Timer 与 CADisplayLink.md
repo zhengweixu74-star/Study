@@ -194,7 +194,7 @@ let offset = startOffset + (endOffset - startOffset) * progress
 
 是否使用 `CADisplayLink`，要看画面是否持续变化、是否需要应用自己计算，以及现有框架是否已有刷新循环。普通的位移、透明度和弹簧动画交给系统的 UIView 动画即可；`MTKView` 自带绘制循环，无需再加一个 `CADisplayLink`。
 
-回调频率反映回调是否及时；每次回调产生的画面是否显示到了屏幕上，要用渲染工具另外观测，方法见 [回调 FPS 与卡顿监测](<Core Animation 渲染与性能分析工具.md#回调-fps-与卡顿监测>)。
+回调频率反映回调是否及时；每次回调产生的画面是否显示到了屏幕上，要用渲染工具另外观测，方法见 [卡顿监测：回调 FPS、帧时间与 RunLoop 状态](<Core Animation 渲染与性能分析工具.md#卡顿监测回调-fps帧时间与-runloop-状态>)。
 
 ## 停止回调与引用关系
 

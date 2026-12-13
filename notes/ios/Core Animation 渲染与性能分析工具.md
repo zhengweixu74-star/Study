@@ -20,8 +20,9 @@
   - [静态图片的圆角预处理](#静态图片的圆角预处理)
   - [shadowPath 与圆角阴影的组合](#shadowpath-与圆角阴影的组合)
   - [性能判断与优化边界](#性能判断与优化边界)
-- [回调 FPS 与卡顿监测](#回调-fps-与卡顿监测)
+- [卡顿监测：回调 FPS、帧时间与 RunLoop 状态](#卡顿监测回调-fps帧时间与-runloop-状态)
   - [CADisplayLink 帧时间与卡顿时长统计](#cadisplaylink-帧时间与卡顿时长统计)
+  - [RunLoop 状态与卡顿监测](#runloop-状态与卡顿监测)
 - [Time Profiler 的采样与统计边界](#time-profiler-的采样与统计边界)
 - [Animation Hitches 的使用流程](#animation-hitches-的使用流程)
   - [同次录制中的时间线关联](#同次录制中的时间线关联)
@@ -406,7 +407,7 @@ shadowView.layer.shadowPath = UIBezierPath(
 
 在目标设备上录制实际的滑动或动画，再结合 [Animation Hitches](#animation-hitches-的使用流程) 和图层检查信息，判断是否存在额外的离屏绘制、发生在哪个图层，以及是否造成渲染超时。优化后重复相同操作，比较渲染时间与外观，用测量结果确认优化是否生效。
 
-## 回调 FPS 与卡顿监测
+## 卡顿监测：回调 FPS、帧时间与 RunLoop 状态
 
 `CADisplayLink` 回调可以用来做轻量的卡顿监测：主线程繁忙时，显示回调会延迟，回调频率下降、间隔变长。监测用的 DisplayLink 应注册到主线程 RunLoop 的 `.common` 模式，让列表拖动期间也能执行回调。只注册 `.default` 模式时，拖动期间 RunLoop 切换模式，回调暂停，监测结果会把这段暂停误判为卡顿。
 
@@ -476,6 +477,71 @@ shadowView.layer.shadowPath = UIBezierPath(
 这种方法只测量显示回调所提供帧时间的延迟。要证明某段业务代码造成卡顿，或覆盖渲染服务和 GPU 造成的全部显示延迟，还需要结合渲染时间线、线程状态及方法调用记录。渲染服务负责在应用提交图层之后组织后续的渲染工作。
 
 统计“连续丢 N 帧”对应的时长率时，还要先定义三项：把延迟换算为帧数时使用的时间基准、筛选条件，以及分子累计的是延迟时长还是整个帧间隔。用固定 16.67 ms 换算与用当前帧间隔换算，分档结果可能不同；指标名称相同但定义不同时，数值不能直接比较。
+
+### RunLoop 状态与卡顿监测
+
+这种方法把主线程 RunLoop 的阶段切换当作正常信号，由子线程判断主线程是否长时间停在同一个阶段，属于周期发信号的看门狗。看门狗的组成见[带超时的等待与看门狗](<iOS 线程、GCD 与同步.md#带超时的等待与看门狗>)，RunLoop 每一轮经过的阶段见[一轮循环的执行顺序](<RunLoop、Timer 与 CADisplayLink.md#一轮循环的执行顺序>)。
+
+执行顺序如下：
+
+1. 在主线程 RunLoop 上添加一个观察者，登记全部阶段。RunLoop 每切换一次阶段，观察者回调记录当前阶段，并调用一次 `semaphore.signal()`。
+2. 子线程循环调用 `semaphore.wait(timeout:)`，时限例如 50 毫秒。
+3. `wait` 在时限内返回 `.success`，说明主线程刚切换过阶段，子线程把超时次数清零。
+4. `wait` 返回 `.timedOut` 时，子线程读取最近记录的阶段：
+   - 阶段是 `kCFRunLoopBeforeSources` 或 `kCFRunLoopAfterWaiting`：主线程停在处理事件的阶段，超时次数加 1。
+   - 阶段是 `kCFRunLoopBeforeWaiting`：主线程即将休眠或已经休眠，没有阶段切换属于正常空闲，超时次数清零。
+5. 超时次数达到阈值，例如连续 5 次，即约 250 毫秒，子线程判定卡顿，抓取主线程调用栈并上报。
+
+```swift
+import Foundation
+
+final class StallMonitor {
+    private let semaphore = DispatchSemaphore(value: 0)
+    private var activity: CFRunLoopActivity = .entry
+    private var timeoutCount = 0
+
+    func start() {
+        // 1. 主线程每次切换阶段：记录阶段，发出正常信号
+        let observer = CFRunLoopObserverCreateWithHandler(
+            kCFAllocatorDefault,
+            CFRunLoopActivity.allActivities.rawValue,
+            true,   // 每次切换都触发
+            0
+        ) { _, newActivity in
+            self.activity = newActivity
+            self.semaphore.signal()
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+
+        // 2. 子线程等待正常信号
+        Thread.detachNewThread {
+            while true {
+                if self.semaphore.wait(timeout: .now() + .milliseconds(50)) == .success {
+                    self.timeoutCount = 0
+                    continue
+                }
+                if self.activity == .beforeSources || self.activity == .afterWaiting {
+                    self.timeoutCount += 1
+                    if self.timeoutCount >= 5 {
+                        print("主线程卡顿超过 250 ms")   // 实际实现在这里抓取主线程调用栈
+                        self.timeoutCount = 0
+                    }
+                } else {
+                    self.timeoutCount = 0
+                }
+            }
+        }
+    }
+}
+```
+
+观察者加入 `.commonModes`：列表滑动时主线程 RunLoop 切换到滑动专用的模式，只加入默认模式的观察者在滑动期间收不到阶段切换。示例为了简短，没有给 `activity` 加锁；主线程写、子线程读同一个变量，实际实现要保证线程安全。
+
+布局、绘制与图层提交在 `kCFRunLoopBeforeWaiting` 阶段的观察者中执行。这一步耗时过长时，最近记录的阶段是 `kCFRunLoopBeforeWaiting`，上面的判断规则会把它当作空闲，所以这种卡顿要靠回调 FPS 或渲染工具发现。
+
+判定卡顿后要抓取主线程的调用栈。调用栈是一个线程当前正在执行的函数列表，按调用层级排列，最内层是正在执行的函数。`Thread.callStackSymbols` 只返回当前线程（即子线程）的调用栈；读取主线程的调用栈，要先暂停主线程、读取主线程的寄存器，再沿栈帧逐层回溯，通常用 PLCrashReporter 等现成的库完成。
+
+回调 FPS 和帧时间只能说明画面是否按时；RunLoop 状态监测能在卡住时拿到主线程调用栈，指出卡在哪个函数上。
 
 ## Time Profiler 的采样与统计边界
 

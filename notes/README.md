@@ -2,13 +2,13 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 78 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 80 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
-| [语言与运行时](#语言与运行时) | 14 |
+| [语言与运行时](#语言与运行时) | 16 |
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
@@ -31,7 +31,9 @@
 | [Swift 集合、KeyPath 与写时复制](<language/Swift 集合、KeyPath 与写时复制.md>) | map 与 KeyPath、Sequence、Collection 与 Set、for-in 遍历、stride、last 与 reversed、数组值语义与写时复制、ArraySlice、集合与泛型协议约束 |
 | [Swift Codable 与序列化复制](<language/Swift Codable 与序列化复制.md>) | Codable 编码与解码、CodingKeys，以及编码再解码复制对象时的状态保留、对象共享与循环引用问题 |
 | [Swift / Objective-C 运行时与方法派发](<language/Swift、Objective-C 运行时与方法派发.md>) | 类的声明、分类与类扩展、class_addIvar；自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、@objcMembers |
-| [Objective-C 消息机制：动态方法解析、消息转发与 Method Swizzling](<language/Objective-C 消息机制.md>) | 消息发送与方法查找、实例对象、类对象与元类、隐藏参数、类型编码与 super；动态方法解析的过程与适用场景、快速转发、完整转发与 NSInvocation、三步的区别；Method Swizzling 的交换代码、继承来的方法与适用场景 |
+| [Objective-C 消息机制：动态方法解析、消息转发与 Method Swizzling](<language/Objective-C 消息机制.md>) | 消息发送与方法查找、实例对象、类对象与元类、隐藏参数、类型编码与 super、消息发送的机器码与 arm64 调用约定、objc_msgSend 跳板函数、链接与方法登记、selector 唯一化；动态方法解析的过程与适用场景、快速转发、完整转发与 NSInvocation、三步的区别；Method Swizzling 的交换代码、继承来的方法与适用场景 |
+| [Objective-C ARC：返回值所有权、方法族与出参](<language/Objective-C ARC.md>) | +1 与 +0 返回、方法族的判断规则与 ARC 插入的代码、所有权标注、普通对象参数、出参的 `__autoreleasing` 与写回、`ns_consumed`、ARC 要求方法声明的原因 |
+| [调用私有接口：补全声明、运行时查找与 dlsym](<language/调用私有接口.md>) | 私有接口的含义与查找方法（class-dump、nm、运行时查询、反汇编）、直接调用失败的阶段、用分类和协议补全声明、`id<协议>`、NSClassFromString 与 objc_msgSend 强制转换、NSInvocation、dlsym 取 C 函数、存在性检查与系统版本差异 |
 | [KVC 与 KVO](<language/KVC 与 KVO.md>) | KVC 按键读写属性、key 与 keyPath；KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项、自动通知与手动通知、dynamic 对 KVO 访问路径的影响 |
 | [TypeScript、JavaScript 与 Worker 线程通信](<language/TypeScript、JavaScript 与 Worker 线程通信.md>) | Node.js 与浏览器、类型标注与推断、number 与 Int／Double、接口与泛型、类型擦除、事件循环与异步、Worker 消息通信及回调执行位置 |
 | [C++ 静态存储期对象与初始化](<language/C++ 静态存储期对象与初始化.md>) | 静态存储期、静态数据成员、构造函数、全局对象与静态局部对象的初始化时机 |
@@ -50,9 +52,9 @@
 | [SwiftUI 声明式界面与布局](<ios/SwiftUI 声明式界面与布局.md>) | 命令式与声明式、@State 与界面刷新、UIKit 与 SwiftUI 对比、VStack／HStack／ZStack 与修饰符、建议尺寸与实际尺寸的布局过程、常见布局写法 |
 | [UICollectionView 与布局](<ios/UICollectionView 与布局.md>) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](<ios/响应式编程与事件通知.md>) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
-| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用、带超时的等待与看门狗；OperationQueue 的依赖、取消与异步任务限流 |
+| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用、看门狗的组成与两种形式、带超时的等待与超时后的工作状态；OperationQueue 的依赖、取消与异步任务限流 |
 | [RunLoop、Timer 与 CADisplayLink](<ios/RunLoop、Timer 与 CADisplayLink.md>) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、一轮循环的执行顺序、主线程 RunLoop 的事件来源、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
-| [Core Animation 渲染与性能分析工具](<ios/Core Animation 渲染与性能分析工具.md>) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测、Time Profiler、Animation Hitches 与 MetricKit |
+| [Core Animation 渲染与性能分析工具](<ios/Core Animation 渲染与性能分析工具.md>) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测（回调 FPS、帧时间与 RunLoop 状态）、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](<ios/iOS 图片加载、解码与内存.md>) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
 | [iOS 进程间通信与应用扩展](<ios/iOS 进程间通信与应用扩展.md>) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket，以及 XPC 的使用条件 |
 | [iOS 内存泄漏与无用对象排查](<ios/iOS 内存泄漏与无用对象排查.md>) | 预期释放时机、Allocations 分代筛选、Memory Graph 强引用追踪、分配调用栈与 Leaks，以及修改后的复测 |
@@ -76,7 +78,7 @@
 | --- | --- |
 | [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者模式及 Swift 示例 |
 | [Xcode 工程管理与构建](<engineering/Xcode 工程管理与构建.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化 |
-| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、usbmuxd、无障碍快照、界面静止等待与元素位置稳定；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
+| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、usbmuxd、无障碍快照、界面静止等待与元素位置稳定、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
 | [CocoaPods、Podfile 与依赖管理](<engineering/CocoaPods、Podfile 与依赖管理.md>) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、subspec、podspec 的编译设置、公共 Specs 仓库与 trunk、Specs 仓库与外部来源、Molinillo 与 Xcodeproj、锁文件与 Manifest.lock、YAML、Gemfile，以及用 Python 读取 Podfile |
 | [iOS 组件化：职责、接口与依赖](<engineering/iOS 组件化.md>) | 组件边界、协议协作、模块与仓库、SDK 与 API、源码与二进制交付、XCFramework、Swift Package／Framework／CocoaPods 的用途，以及收益和维护成本 |
 | [SDK 接口设计、版本兼容与二进制分发](<engineering/SDK 接口设计、版本兼容与二进制分发.md>) | SDK 初始化流程、回调线程约定与错误码；语义化版本号、源码兼容与二进制兼容、符号与方法签名；ABI 稳定与模块稳定、BUILD_LIBRARY_FOR_DISTRIBUTION、.swiftinterface、库演进与 @frozen、@unknown default；SDK 二进制产物的集成问题；Git tag、Package.swift 与 binaryTarget、CocoaPods 与 SPM 对比 |

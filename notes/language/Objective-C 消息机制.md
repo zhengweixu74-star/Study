@@ -2,13 +2,15 @@
 
 [返回笔记目录](../README.md)
 
-本文说明 Objective-C 的方法调用怎样查找实现，查找失败后 Runtime 依次给出的三次处理机会，以及在运行时改变方法实现的 Method Swizzling。Runtime 指 Objective-C Runtime，是程序运行期间负责注册类、查找方法和发送消息的系统库。
+本文说明 Objective-C 的方法调用怎样编译、怎样查找实现，查找失败后 Runtime 依次给出的三次处理机会，以及在运行时改变方法实现的 Method Swizzling。Runtime 指 Objective-C Runtime，是程序运行期间负责注册类、查找方法和发送消息的系统库。
 
 ## 本文目录
 
 - [消息发送与方法查找](#消息发送与方法查找)
   - [实例对象、类对象与元类](#实例对象类对象与元类)
   - [隐藏参数、类型编码与 super](#隐藏参数类型编码与-super)
+  - [消息发送的机器码与参数传递](#消息发送的机器码与参数传递)
+  - [链接、方法登记与 selector 唯一化](#链接方法登记与-selector-唯一化)
 - [方法查找失败后的三步处理](#方法查找失败后的三步处理)
   - [动态方法解析的执行过程](#动态方法解析的执行过程)
   - [动态方法解析的适用场景](#动态方法解析的适用场景)
@@ -70,6 +72,46 @@ isa 的指向分两种：实例对象的 isa 指向类对象，类对象的 isa 
 `super` 是编译器关键字。`[super foo]` 编译为对 `objc_msgSendSuper` 的调用，消息接收者仍是 `self`，方法查找改从当前类的父类开始。
 
 在 `Student` 的实例方法中，`[self class]` 和 `[super class]` 都返回 `Student`。两次调用最终都执行 `NSObject` 的 `-class` 实现，这个实现返回接收者 `self` 所属的类，而两次调用的 `self` 是同一个 `Student` 实例。
+
+### 消息发送的机器码与参数传递
+
+`objc_msgSend` 是 Runtime 库 `libobjc` 中用汇编实现的函数。编译器把每次消息发送编译成一次普通的 C 函数调用，被调用的函数就是 `objc_msgSend`，所以消息发送编译后的机器码与调用 C 函数的形式相同。LLVM IR 是编译器内部使用、与具体 CPU 无关的中间代码；在 LLVM IR 中，消息发送已经是一条调用 `objc_msgSend` 的指令。
+
+调用约定是调用方与被调用方事先约定的参数传递规则：每个参数放在哪个寄存器或栈位置，返回值从哪里取。arm64 上的规则是：
+
+- 整数和指针依次放进通用寄存器 `x0`～`x7`。
+- `float`、`double` 依次放进浮点寄存器 `d0`～`d7`。
+- 由 2～4 个相同浮点类型成员组成的结构体，例如 `CGPoint`，拆开后放进连续的浮点寄存器。
+
+以 `- (void)moveToPoint:(CGPoint)point animated:(BOOL)animated` 为例，`[view moveToPoint:p animated:YES]` 的参数这样放置：
+
+| 参数 | 类型 | 寄存器 |
+| --- | --- | --- |
+| `view`（传给 `self`） | 对象指针 | `x0` |
+| `@selector(moveToPoint:animated:)`（传给 `_cmd`） | `SEL` | `x1` |
+| `p.x` | `double` | `d0` |
+| `p.y` | `double` | `d1` |
+| `YES` | `BOOL` | `w2`，即 `x2` 的低 32 位 |
+
+`objc_msgSend` 不改动这些寄存器，找到 IMP 后直接跳转执行，IMP 按同一套约定从寄存器读取参数。调用方必须知道每个参数的类型，才能把参数放进正确的寄存器。类型对不上时，被调用方从约定的寄存器读到的是残留的值，例如调用方把整数参数放进 `d0`，被调用方仍从 `x2` 读取。
+
+在代码中直接调用 `objc_msgSend` 时，先把 `objc_msgSend` 强制转换成与目标方法一致的函数指针类型，编译器据此安排寄存器：
+
+```objective-c
+((void (*)(id, SEL, CGPoint, BOOL))objc_msgSend)(view, @selector(moveToPoint:animated:), p, YES);
+```
+
+Xcode 14 起，编译器默认为每个 selector 生成一个跳板函数，名字形如 `_objc_msgSend$moveToPoint:animated:`。调用方跳到跳板函数，跳板函数把 selector 装进 `x1`，再跳到 `objc_msgSend`。这样做减少了每个调用位置的指令，缩小代码体积，最终执行的仍是 `objc_msgSend`。
+
+### 链接、方法登记与 selector 唯一化
+
+调用 C 函数 `foo(1)` 编译成跳到符号 `_foo` 的指令，`_foo` 的地址在链接时或由 dyld 加载时确定，地址关联的过程见 [Rebase 与 Binding](<../engineering/Xcode 工程管理与构建.md#rebase-与-binding地址修正>)。消息发送的目标在运行时按 selector 查找，所以链接阶段只需要 `objc_msgSend` 的符号和 selector 的名字字符串，被调用的方法本身不需要导出任何符号。
+
+dyld 每加载一个二进制，例如 App 主程序或某个框架，Runtime 就读取二进制中的类列表，把每个类的方法列表登记下来。方法列表的每一项包含 selector 名、类型编码和 IMP，IMP 指向这个二进制中的方法代码。
+
+Runtime 保证同名的 selector 在整个进程中只有一个值。调用方的二进制中记录着它用到的 selector 引用，加载时这些引用被修正成与方法列表中相同的值。所以调用方按名字发出的消息，能匹配到另一个二进制中实现的方法。
+
+方法是否写进公开头文件，只影响编译阶段能否通过检查。在运行时，公开方法和未公开的方法登记在同一张方法列表中，查找方式相同。调用未公开方法的做法见[调用私有接口](<调用私有接口.md>)。
 
 ## 方法查找失败后的三步处理
 
