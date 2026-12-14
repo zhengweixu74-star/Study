@@ -78,7 +78,7 @@
 | --- | --- |
 | [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者模式及 Swift 示例 |
 | [Xcode 工程管理与构建](<engineering/Xcode 工程管理与构建.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化 |
-| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、usbmuxd、无障碍快照、界面静止等待与元素位置稳定、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
+| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、USB 端口转发与 CoreDevice 隧道、Lockdown 与服务发现、XCTest 真机会话与 DTX、无障碍快照、界面静止等待与元素位置稳定、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
 | [CocoaPods、Podfile 与依赖管理](<engineering/CocoaPods、Podfile 与依赖管理.md>) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、subspec、podspec 的编译设置、公共 Specs 仓库与 trunk、Specs 仓库与外部来源、Molinillo 与 Xcodeproj、锁文件与 Manifest.lock、YAML、Gemfile，以及用 Python 读取 Podfile |
 | [iOS 组件化：职责、接口与依赖](<engineering/iOS 组件化.md>) | 组件边界、协议协作、模块与仓库、SDK 与 API、源码与二进制交付、XCFramework、Swift Package／Framework／CocoaPods 的用途，以及收益和维护成本 |
 | [SDK 接口设计、版本兼容与二进制分发](<engineering/SDK 接口设计、版本兼容与二进制分发.md>) | SDK 初始化流程、回调线程约定与错误码；语义化版本号、源码兼容与二进制兼容、符号与方法签名；ABI 稳定与模块稳定、BUILD_LIBRARY_FOR_DISTRIBUTION、.swiftinterface、库演进与 @frozen、@unknown default；SDK 二进制产物的集成问题；Git tag、Package.swift 与 binaryTarget、CocoaPods 与 SPM 对比 |
@@ -89,11 +89,11 @@
 | 文档 | 内容范围 |
 | --- | --- |
 | [网络请求与代理](<network-and-storage/网络请求与代理.md>) | 连接与超时、幂等重试、TCP、代理、HTTPS 抓包与证书信任；HTTP 方法与文件上传、请求正文格式、gzip；URLSession、会话配置、重定向与 URLCache；Alamofire 的请求与响应模型 |
-| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
+| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务、IPv6 地址简写、回环地址与端口；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
 | [HTTP/1.1、HTTP/2 与流式响应：chunked、SSE 与 WebSocket](<network-and-storage/HTTP1.1、HTTP2 与流式响应.md>) | HTTP/1.1 的文本格式、请求解析步骤与单请求连接、HTTP/2 的二进制帧、stream、多路复用与头部压缩；Content-Length、分块传输编码、DATA 帧与 END_STREAM；SSE 的消息格式与消息边界、WebSocket 握手与双向通信；大模型回复的流式输出 |
 | [长连接：建立、心跳保活、断开检测与重连](<network-and-storage/长连接.md>) | 长连接的建立与鉴权；心跳与 NAT 映射、探活与心跳间隔；关闭的发起方、服务端空闲超时、正常关闭顺序与 HTTP 连接复用；异常断开、RST 与写入超时；NWPathMonitor 等网络状态判断；指数退避与抖动、网络切换重连、消息序号补齐；WebSocket 心跳与重连示例 |
 | [TCP 连接关闭：四次挥手、TIME_WAIT 与 2MSL](<network-and-storage/TCP 连接关闭.md>) | 四次挥手的过程、状态与半关闭；MSL 与 2MSL、TIME_WAIT 重传最后一个 ACK 与让旧报文过期；连接控制块、各关闭状态的等待事件与持续时间、TIME_WAIT 堆积与端口耗尽、CLOSE_WAIT 堆积 |
-| [消息分帧与序列化格式：分隔符、长度前缀、文本与二进制](<network-and-storage/消息分帧与序列化格式.md>) | TCP 字节流与应用层协议；分隔符分帧与长度前缀分帧、大端序与长度校验；接收方确定数据格式的方式；文本格式与二进制格式的字节表示、固定开销与按字节增长的开销、Base64 与字段名重复、基于共享结构定义的二进制序列化、接口描述文件与类型标注、Protocol Buffers 字段编号及取舍 |
+| [消息分帧与序列化格式：分隔符、长度前缀、文本与二进制](<network-and-storage/消息分帧与序列化格式.md>) | TCP 字节流与应用层协议；分隔符分帧与长度前缀分帧、大端序与长度校验；接收方确定数据格式的方式；文本格式与二进制格式的字节表示、Plist 的 XML 与二进制表示、固定开销与按字节增长的开销、Base64 与字段名重复、基于共享结构定义的二进制序列化、接口描述文件与类型标注、Protocol Buffers 字段编号及取舍 |
 | [字符编码：ASCII、Unicode、UTF-8 与 URL 编码](<network-and-storage/字符编码.md>) | 字节与字符编码；ASCII 单字节编码；Unicode 码点与有效位数；UTF-8 字节格式、解码与编码步骤、字符边界与 ASCII 兼容；URL 百分号编码的两层解码；HTTP/1.1 头部的 ASCII 字符与按字节解析 |
 | [移动端远程推送：APNs、FCM 与厂商通道](<network-and-storage/移动端远程推送.md>) | 系统推送通道与 NAT、推送链路角色、device token 注册、服务端调用推送服务器、长连接与心跳；iOS 与 Android 的通知展示、通知消息与透传消息；点击后启动应用：iOS 冷启动与热启动的点击回调、PendingIntent 与 Activity；deeplink 路由与页面就绪前暂存 deeplink；两端差异汇总 |
 | [iOS 文件存储](<network-and-storage/iOS 文件存储.md>) | Documents、Application Support、Caches 和 tmp 的用途、清理与备份规则 |
