@@ -2,13 +2,13 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 81 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 83 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
-| [语言与运行时](#语言与运行时) | 17 |
+| [语言与运行时](#语言与运行时) | 19 |
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
@@ -40,6 +40,8 @@
 | [Kotlin 基础语法与 Swift 对照](<language/Kotlin 基础语法与 Swift 对照.md>) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、嵌套类与 inner 内部类、data class、object、companion object、sealed class、对象表达式、属性委托 by 与 lazy、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
 | [Kotlin 协程与 suspend](<language/Kotlin 协程与 suspend.md>) | 协程与挂起函数、启动与执行顺序、挂起与阻塞，以及与 Swift Task、async、await 的对应关系 |
 | [Java 接口、Lambda 与动态代理](<language/Java 接口、Lambda 与动态代理.md>) | 抽象方法与函数式接口、Lambda 捕获与 final、Class 与反射、JDK 动态代理的创建、调用转发与异常处理 |
+| [Java 单例与类初始化](<language/Java 单例与类初始化.md>) | 类加载与初始化、六种单例写法、静态内部类、双重检查锁与安全发布、枚举与 Swift 对照、反射与反序列化、Kotlin 单例和多进程边界 |
+| [Java 线程同步与锁的实现](<language/Java 线程同步与锁的实现.md>) | synchronized 的锁对象、先行发生与 volatile、CAS 抢锁、获取与释放语义、x86 和 ARM64 原子指令、JVM 与 ART 的锁和等待机制 |
 
 ## iOS 界面、事件与调度
 
