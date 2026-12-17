@@ -2,13 +2,13 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 80 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 81 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
 | 分类 | 文档数 |
 | --- | --- |
-| [语言与运行时](#语言与运行时) | 16 |
+| [语言与运行时](#语言与运行时) | 17 |
 | [iOS 界面、事件与调度](#ios-界面事件与调度) | 15 |
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
@@ -39,6 +39,7 @@
 | [C++ 静态存储期对象与初始化](<language/C++ 静态存储期对象与初始化.md>) | 静态存储期、静态数据成员、构造函数、全局对象与静态局部对象的初始化时机 |
 | [Kotlin 基础语法与 Swift 对照](<language/Kotlin 基础语法与 Swift 对照.md>) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、嵌套类与 inner 内部类、data class、object、companion object、sealed class、对象表达式、属性委托 by 与 lazy、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
 | [Kotlin 协程与 suspend](<language/Kotlin 协程与 suspend.md>) | 协程与挂起函数、启动与执行顺序、挂起与阻塞，以及与 Swift Task、async、await 的对应关系 |
+| [Java 接口、Lambda 与动态代理](<language/Java 接口、Lambda 与动态代理.md>) | 抽象方法与函数式接口、Lambda 捕获与 final、Class 与反射、JDK 动态代理的创建、调用转发与异常处理 |
 
 ## iOS 界面、事件与调度
 
@@ -76,7 +77,7 @@
 
 | 文档 | 内容范围 |
 | --- | --- |
-| [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者模式及 Swift 示例 |
+| [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者与代理模式，虚拟代理、静态与动态代理、Delegate 与装饰器的职责及 Swift 示例 |
 | [Xcode 工程管理与构建](<engineering/Xcode 工程管理与构建.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化 |
 | [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、USB 端口转发与 CoreDevice 隧道、Lockdown 与服务发现、XCTest 真机会话与 DTX、无障碍快照、界面静止等待与元素位置稳定、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
 | [CocoaPods、Podfile 与依赖管理](<engineering/CocoaPods、Podfile 与依赖管理.md>) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、subspec、podspec 的编译设置、公共 Specs 仓库与 trunk、Specs 仓库与外部来源、Molinillo 与 Xcodeproj、锁文件与 Manifest.lock、YAML、Gemfile，以及用 Python 读取 Podfile |
