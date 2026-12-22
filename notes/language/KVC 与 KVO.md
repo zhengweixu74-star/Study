@@ -2,11 +2,12 @@
 
 [返回笔记目录](../README.md)
 
-本文说明 KVC 按键读写属性的规则、KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项与手动通知，以及 dynamic 对 KVO 访问路径的影响。
+本文说明 KVC 按键读写属性的规则、查找顺序与返回值装箱、KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项与手动通知，以及 dynamic 对 KVO 访问路径的影响。
 
 ## 本文目录
 
 - [KVC 按键访问属性](#kvc-按键访问属性)
+- [KVC 的查找顺序、装箱与类型检查](#kvc-的查找顺序装箱与类型检查)
 - [KVO 观察关系与属性访问](#kvo-观察关系与属性访问)
 - [自动 KVO 的动态子类机制](#自动-kvo-的动态子类机制)
 - [KVO 通知选项与自动通知](#kvo-通知选项与自动通知)
@@ -34,6 +35,33 @@ let name = person.value(forKey: "name") as? String
 `key` 是单个属性名，`keyPath` 是用点连接的属性路径，例如 `"address.city"`，`value(forKeyPath:)` 沿路径逐级读取。`#keyPath(Person.name)` 在编译时检查属性存在并生成字符串 `"name"`，手写字符串没有这项检查。Swift 原生的 `\Person.name` 是另一种东西：它是带根类型和值类型的 [KeyPath](<Swift 集合、KeyPath 与写时复制.md#mapkeypathsequencecollection-与-set>) 值，不是字符串，也可以用于 struct。
 
 KVC 负责按键读写属性；KVO 负责在属性变化时调用已注册的观察回调。Swift 中使用 KVO，被观察的属性需要标记 `@objc dynamic`。
+
+## KVC 的查找顺序、装箱与类型检查
+
+`valueForKey:` 收到键 `"frame"` 后按以下顺序查找，这里省略了针对集合属性的访问方法：
+
+1. 查找名为 `getFrame`、`frame`、`isFrame`、`_frame` 的访问方法，找到就调用。
+2. 没有访问方法，且类的 `accessInstanceVariablesDirectly` 返回 `YES`（默认值）时，查找名为 `_frame`、`_isFrame`、`frame`、`isFrame` 的实例变量，找到就直接读取。
+3. 都没有找到时，调用 `valueForUndefinedKey:`，默认实现抛出 `NSUnknownKeyException`。
+
+查找只看运行时中实际存在的方法和实例变量，不看头文件有没有声明，所以 KVC 也能读到未公开的属性，见[调用私有接口](<调用私有接口.md#kvc按名字读取未公开的属性>)。
+
+`valueForKey:` 的返回类型是 `id`，只能返回对象。属性本身不是对象时，KVC 把值包装成对象再返回，这个过程叫装箱：
+
+| 属性类型 | 返回的对象 | 取回原值 |
+| --- | --- | --- |
+| `BOOL`、`NSInteger`、`double` 等数值 | `NSNumber` | `boolValue`、`integerValue`、`doubleValue` |
+| `CGRect`、`CGPoint`、`CGSize` 等结构体 | `NSValue` | `CGRectValue`、`CGPointValue`、`CGSizeValue` |
+| 对象 | 对象本身 | 不需要转换 |
+
+```objc
+NSValue *value = [element valueForKey:@"frame"];
+if ([value isKindOfClass:[NSValue class]]) {
+    CGRect frame = value.CGRectValue;
+}
+```
+
+`id` 可以赋给任何对象指针类型，编译器不检查，运行时赋值这一步也不检查。返回的对象不是 `NSValue` 时，第一行照常执行，要到调用 `CGRectValue` 时才因为对象没有这个方法而抛出 unrecognized selector 异常。所以按字符串读取来源不确定的属性时，先用 `isKindOfClass:` 确认类型，再取值。
 
 ## KVO 观察关系与属性访问
 

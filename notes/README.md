@@ -2,7 +2,7 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 83 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 84 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
@@ -17,13 +17,13 @@
 | [实验与统计](#实验与统计) | 1 |
 | [AI 辅助开发](#ai-辅助开发) | 2 |
 | [数据结构](data-structures/README.md) | 2 |
-| [操作系统基础](operating-systems/README.md) | 5 |
+| [操作系统基础](operating-systems/README.md) | 6 |
 
 ## 语言与运行时
 
 | 文档 | 内容范围 |
 | --- | --- |
-| [Swift 基础语法与类型系统](<language/Swift 基础语法与类型系统.md>) | 类型安全与动态能力、类型推断与数值转换、运行时类型转换；可选类型与可选绑定；函数签名、回调类型与错误处理；逃逸闭包、捕获列表与可选回调；协议继承、some 与 any；符号引用与对象引用、声明与定义；Swift 与 C 接口互操作；多行字符串、Data 与字符串解码、元组与 Void、defer |
+| [Swift 基础语法与类型系统](<language/Swift 基础语法与类型系统.md>) | 类型安全与动态能力、类型推断与数值转换、运行时类型转换；可选类型与可选绑定；函数签名、回调类型与错误处理、Swift Error 与 NSException；逃逸闭包、捕获列表与可选回调；协议继承、some 与 any；符号引用与对象引用、声明与定义；Swift 与 C 接口互操作；多行字符串、Data 与字符串解码、元组与 Void、defer |
 | [Swift 内存管理、值语义与对象引用](<language/Swift 内存管理、值语义与对象引用.md>) | 类型、实例与对象引用；值语义、值类型与引用类型的选择、mutating、函数参数、inout 与独占访问、值的生命周期；ARC 与 Android GC、编译器插入 retain 与 release；weak 与 unowned；闭包与 Delegate；浅拷贝与深拷贝；相等与对象身份 |
 | [Swift 内存区域、对象头与引用计数实现](<language/Swift 内存区域、对象头与引用计数实现.md>) | 代码段、数据段、堆、栈与寄存器、栈帧与栈大小、栈提升、堆内存块与 box；HeapObject 对象头、InlineRefCounts 的 strong 与 unowned 计数、IsDeiniting；side table 的创建条件与 weak 引用的读写过程；allocate、initialize、deinitialize 与 deallocate；存在容器的布局与值缓冲区 |
 | [Swift 并发：async/await、actor、Sendable 与 Task](<language/Swift 并发.md>) | async/await 与回调接口、协作线程池与阻塞导致的死锁、用 withCheckedContinuation 包装回调接口；actor 的默认隔离、外部访问与非隔离成员、重入与重复工作、MainActor 与主队列；Sendable 与 @Sendable、隐式推断与 public 类型、Dispatch 闭包的 @Sendable 要求；Swift 6 并发检查与版本条件；Task 与 Task.detached、任务结果类型、上下文继承与取消、async let、TaskLocal |
@@ -33,8 +33,8 @@
 | [Swift / Objective-C 运行时与方法派发](<language/Swift、Objective-C 运行时与方法派发.md>) | 类的声明、分类与类扩展、class_addIvar；自动释放池、+load 与 +initialize、关联对象、实例布局与类型元数据、isa、静态派发与虚方法表、内联与编译优化选项、协议见证表、Selector 与 IMP、@objcMembers |
 | [Objective-C 消息机制：动态方法解析、消息转发与 Method Swizzling](<language/Objective-C 消息机制.md>) | 消息发送与方法查找、实例对象、类对象与元类、隐藏参数、类型编码与 super、消息发送的机器码与 arm64 调用约定、objc_msgSend 跳板函数、链接与方法登记、selector 唯一化；动态方法解析的过程与适用场景、快速转发、完整转发与 NSInvocation、三步的区别；Method Swizzling 的交换代码、继承来的方法与适用场景 |
 | [Objective-C ARC：返回值所有权、方法族与出参](<language/Objective-C ARC.md>) | +1 与 +0 返回、方法族的判断规则与 ARC 插入的代码、所有权标注、普通对象参数、出参的 `__autoreleasing` 与写回、`ns_consumed`、ARC 要求方法声明的原因 |
-| [调用私有接口：补全声明、运行时查找与 dlsym](<language/调用私有接口.md>) | 私有接口的含义与查找方法（class-dump、nm、运行时查询、反汇编）、直接调用失败的阶段、用分类和协议补全声明、`id<协议>`、NSClassFromString 与 objc_msgSend 强制转换、NSInvocation、dlsym 取 C 函数、存在性检查与系统版本差异 |
-| [KVC 与 KVO](<language/KVC 与 KVO.md>) | KVC 按键读写属性、key 与 keyPath；KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项、自动通知与手动通知、dynamic 对 KVO 访问路径的影响 |
+| [调用私有接口：补全声明、运行时查找与 dlsym](<language/调用私有接口.md>) | 私有接口的含义与查找方法（class-dump、nm、运行时查询、反汇编）、直接调用失败的阶段、用分类和协议补全声明、`id<协议>`、NSClassFromString 与 objc_msgSend 强制转换、NSInvocation、dlsym 取 C 函数、用 KVC 读取未公开的属性并捕获异常、存在性检查与系统版本差异 |
+| [KVC 与 KVO](<language/KVC 与 KVO.md>) | KVC 按键读写属性、key 与 keyPath、查找顺序、返回值装箱与类型检查；KVO 的注册与属性要求、自动 KVO 的动态子类机制、通知选项、自动通知与手动通知、dynamic 对 KVO 访问路径的影响 |
 | [TypeScript、JavaScript 与 Worker 线程通信](<language/TypeScript、JavaScript 与 Worker 线程通信.md>) | Node.js 与浏览器、类型标注与推断、number 与 Int／Double、接口与泛型、类型擦除、事件循环与异步、Worker 消息通信及回调执行位置 |
 | [C++ 静态存储期对象与初始化](<language/C++ 静态存储期对象与初始化.md>) | 静态存储期、静态数据成员、构造函数、全局对象与静态局部对象的初始化时机 |
 | [Kotlin 基础语法与 Swift 对照](<language/Kotlin 基础语法与 Swift 对照.md>) | 变量与空安全、val 与 const val、Swift let 对照、数字字面量与整数除法、Array／List／MutableList 与引用语义、类与继承、Java getter／setter 的属性写法、嵌套类与 inner 内部类、data class、object、companion object、sealed class、对象表达式、属性委托 by 与 lazy、函数、单表达式函数、扩展函数与 lambda、when 表达式、作用域函数 |
@@ -47,7 +47,7 @@
 
 | 文档 | 内容范围 |
 | --- | --- |
-| [Darwin、应用框架与系统服务](<ios/Darwin、应用框架与系统服务.md>) | Darwin 与 XNU、XNU 的 Mach／BSD／I/O Kit 组成、基础系统组件、应用框架、系统服务及通知协作示例 |
+| [Darwin、应用框架与系统服务](<ios/Darwin、应用框架与系统服务.md>) | Darwin 与 XNU、XNU 的 Mach／BSD／I/O Kit 组成、基础系统组件、应用框架、系统服务、守护进程与 launchd、服务与进程的关系及通知协作示例 |
 | [iOS 应用生命周期、启动与窗口](<ios/iOS 应用生命周期、启动与窗口.md>) | 应用运行状态与生命周期回调、Scene 生命周期、启动到首帧、LaunchScreen 与自定义启动页、main 之前的 dyld 工作、启动计时与启动优化、动态库数量与地址修正；多个 UIWindow 与关键窗口 |
 | [iOS 后台执行机制](<ios/iOS 后台执行机制.md>) | 挂起与后台执行的前提、beginBackgroundTask、后台模式、BGTaskScheduler、后台 URLSession、静默推送，以及与 Android 后台执行方式的对照 |
 | [UIKit 触摸事件、手势与键盘输入](<ios/UIKit 触摸事件、手势与键盘输入.md>) | 触摸事件分发路径、触摸数据到达主线程的过程、局部坐标与 bounds、hitTest 命中测试、事件穿透、扩大点击区域；响应链与触摸回调；手势同时识别、点击与长按协调、长按状态；屏幕键盘与第一响应者 |
@@ -59,7 +59,7 @@
 | [RunLoop、Timer 与 CADisplayLink](<ios/RunLoop、Timer 与 CADisplayLink.md>) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、一轮循环的执行顺序、主线程 RunLoop 的事件来源、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
 | [Core Animation 渲染与性能分析工具](<ios/Core Animation 渲染与性能分析工具.md>) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测（回调 FPS、帧时间与 RunLoop 状态）、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](<ios/iOS 图片加载、解码与内存.md>) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
-| [iOS 进程间通信与应用扩展](<ios/iOS 进程间通信与应用扩展.md>) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket，以及 XPC 的使用条件 |
+| [iOS 进程间通信与应用扩展](<ios/iOS 进程间通信与应用扩展.md>) | App Extension、App Groups 共享目录、Darwin 通知、UNIX domain socket、XPC 的使用条件、XPC 消息的类型与编码、RemoteXPC，以及 Mach 消息 |
 | [iOS 内存泄漏与无用对象排查](<ios/iOS 内存泄漏与无用对象排查.md>) | 预期释放时机、Allocations 分代筛选、Memory Graph 强引用追踪、分配调用栈与 Leaks，以及修改后的复测 |
 | [iOS 本地多语言与即时切换](<ios/iOS 本地多语言与即时切换.md>) | 文案键、.strings 与 String Catalog、本地 Bundle 选择、语言偏好保存、通知刷新已有界面，以及 Locale 的语言与地区 |
 
@@ -81,7 +81,7 @@
 | --- | --- |
 | [设计模式与 Swift 实践](<engineering/设计模式与 Swift 实践.md>) | 耦合与解耦、依赖反转与依赖注入，策略、工厂、单例、建造者与代理模式，虚拟代理、静态与动态代理、Delegate 与装饰器的职责及 Swift 示例 |
 | [Xcode 工程管理与构建](<engineering/Xcode 工程管理与构建.md>) | 源码搜索与索引、界面预览、第三方库接入；编译、链接、嵌入与装载，静态与动态链接、Rebase 与 Binding、IPA 与 Mach-O、ASLR、包体积优化 |
-| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、USB 端口转发与 CoreDevice 隧道、Lockdown 与服务发现、XCTest 真机会话与 DTX、无障碍快照、界面静止等待与元素位置稳定、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
+| [XCTest 与 UI 自动化测试](<engineering/XCTest 与 UI 自动化测试.md>) | 自动化测试与断言、XCTest 与 Swift Testing；UI 测试与目标 App、命令行工具与设备端 Driver、USB 端口转发与 CoreDevice 隧道、Lockdown 与服务发现、隧道内的连接与分层、XCTest 真机会话与 DTX、无障碍快照与节点坐标、界面静止等待与元素位置稳定、被遮挡的元素与按坐标点击、合成触摸事件；创建和运行 XCTestCase、Scheme 与测试计划、宿主 App 与运行环境 |
 | [CocoaPods、Podfile 与依赖管理](<engineering/CocoaPods、Podfile 与依赖管理.md>) | Ruby DSL、依赖声明与版本范围、podspec 的源码／二进制／资源字段、subspec、podspec 的编译设置、公共 Specs 仓库与 trunk、Specs 仓库与外部来源、Molinillo 与 Xcodeproj、锁文件与 Manifest.lock、YAML、Gemfile，以及用 Python 读取 Podfile |
 | [iOS 组件化：职责、接口与依赖](<engineering/iOS 组件化.md>) | 组件边界、协议协作、模块与仓库、SDK 与 API、源码与二进制交付、XCFramework、Swift Package／Framework／CocoaPods 的用途，以及收益和维护成本 |
 | [SDK 接口设计、版本兼容与二进制分发](<engineering/SDK 接口设计、版本兼容与二进制分发.md>) | SDK 初始化流程、回调线程约定与错误码；语义化版本号、源码兼容与二进制兼容、符号与方法签名；ABI 稳定与模块稳定、BUILD_LIBRARY_FOR_DISTRIBUTION、.swiftinterface、库演进与 @frozen、@unknown default；SDK 二进制产物的集成问题；Git tag、Package.swift 与 binaryTarget、CocoaPods 与 SPM 对比 |
@@ -91,8 +91,8 @@
 
 | 文档 | 内容范围 |
 | --- | --- |
-| [网络请求与代理](<network-and-storage/网络请求与代理.md>) | 连接与超时、幂等重试、TCP、代理、HTTPS 抓包与证书信任；HTTP 方法与文件上传、请求正文格式、gzip；URLSession、会话配置、重定向与 URLCache；Alamofire 的请求与响应模型 |
-| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务、IPv6 地址简写、回环地址与端口；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
+| [网络请求与代理](<network-and-storage/网络请求与代理.md>) | 连接与超时、幂等重试、TCP、代理、HTTPS 抓包、TLS 记录的认证标签与证书信任；HTTP 方法与文件上传、请求正文格式、gzip；URLSession、会话配置、重定向与 URLCache；Alamofire 的请求与响应模型 |
+| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务、网卡与 IP 地址的对应、IPv6 地址简写、回环地址与端口；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、内核协议栈与用户态协议栈、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
 | [HTTP/1.1、HTTP/2 与流式响应：chunked、SSE 与 WebSocket](<network-and-storage/HTTP1.1、HTTP2 与流式响应.md>) | HTTP/1.1 的文本格式、请求解析步骤与单请求连接、HTTP/2 的二进制帧、stream、多路复用与头部压缩；Content-Length、分块传输编码、DATA 帧与 END_STREAM；SSE 的消息格式与消息边界、WebSocket 握手与双向通信；大模型回复的流式输出 |
 | [长连接：建立、心跳保活、断开检测与重连](<network-and-storage/长连接.md>) | 长连接的建立与鉴权；心跳与 NAT 映射、探活与心跳间隔；关闭的发起方、服务端空闲超时、正常关闭顺序与 HTTP 连接复用；异常断开、RST 与写入超时；NWPathMonitor 等网络状态判断；指数退避与抖动、网络切换重连、消息序号补齐；WebSocket 心跳与重连示例 |
 | [TCP 连接关闭：四次挥手、TIME_WAIT 与 2MSL](<network-and-storage/TCP 连接关闭.md>) | 四次挥手的过程、状态与半关闭；MSL 与 2MSL、TIME_WAIT 重传最后一个 ACK 与让旧报文过期；连接控制块、各关闭状态的等待事件与持续时间、TIME_WAIT 堆积与端口耗尽、CLOSE_WAIT 堆积 |
@@ -135,6 +135,7 @@
 | [macOS 隔离标记](<operating-systems/macOS 隔离标记.md>) | 隔离标记的含义、首次打开时的影响，以及查看与移除 |
 | [内核、用户态与系统调用](<operating-systems/内核、用户态与系统调用.md>) | 内核的职责、用户态与内核态、系统调用，以及进入内核、线程阻塞与线程切换的区别 |
 | [文件描述符、管道与 epoll](<operating-systems/文件描述符、管道与 epoll.md>) | 文件描述符、管道与 Shell 中的 \|、eventfd、epoll 的注册与等待、epoll_wait 的超时参数、阻塞等待与忙等 |
+| [套接字：监听、连接与本地套接字](<operating-systems/套接字.md>) | 网络套接字与本地套接字的地址、监听套接字与已连接套接字、accept 与等待队列、TCP 端口与连接的四项标识、本地套接字的路径与权限、套接字与管道的区别 |
 | [文件锁：flock 与进程间互斥](<operating-systems/文件锁.md>) | 进程内的锁与进程间互斥、flock 的共享锁、排他锁、解锁与非阻塞标志、加锁示例、锁的释放时机、建议性锁 |
 
 ## 文档锚点、内部链接与交叉引用

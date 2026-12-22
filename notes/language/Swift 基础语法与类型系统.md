@@ -13,6 +13,7 @@
 - [可选绑定、条件逗号与逻辑与](#可选绑定条件逗号与逻辑与)
 - [函数签名与回调类型](#函数签名与回调类型)
   - [throws、try 与错误处理](#throwstry-与错误处理)
+  - [Swift Error 与 NSException](#swift-error-与-nsexception)
 - [逃逸闭包与执行时机](#逃逸闭包与执行时机)
 - [闭包参数、捕获列表与可选回调](#闭包参数捕获列表与可选回调)
   - [默认捕获与捕获列表](#默认捕获与捕获列表)
@@ -259,6 +260,22 @@ let number = reader() // 10
 ### throws、try 与错误处理
 
 `throws` 表示函数可能抛错；`try` 本身不捕获错误，应使用 `do-catch` 捕获或向外传播。`try?` 在抛错时得到 nil 并丢弃具体错误；`try!` 在抛错时直接触发运行时错误，使程序崩溃。
+
+### Swift Error 与 NSException
+
+Swift 的 `Error` 和 Objective-C 的 `NSException` 是两套机制：
+
+| | Swift `Error` | `NSException` |
+| --- | --- | --- |
+| 表示什么 | 预期内可以处理的失败，例如文件不存在、解码失败 | 程序错误，例如数组越界、向对象发送未实现的消息、KVC 的键不存在 |
+| 怎样传给调用方 | 作为函数的另一种返回结果，调用方在调用处检查 | 栈展开 |
+| 函数签名 | 必须标 `throws`，调用处必须写 `try` | 没有标记，任何方法都可能抛出 |
+| 捕获方式 | `do-catch` | Objective-C 的 `@try`、`@catch` |
+| 没有处理时 | 调用处既不捕获也不向外传播，编译不通过 | 进程终止 |
+
+栈展开是异常抛出后的处理过程：运行时从抛出点开始，沿调用栈逐层向上查找能处理这个异常的 `@catch`，找到后跳转到那里继续执行，中间各层函数的剩余代码都不再执行。
+
+Swift 的 `do-catch` 只处理 `Error`，`NSException` 穿过 Swift 函数时不会被捕获。Swift 函数也不是按“可能被栈展开中途跳出”来编译的，被跳过的栈帧中，本该执行的 `release` 和 `defer` 不会执行。要在 Swift 代码中安全调用可能抛出 `NSException` 的接口，先在 Objective-C 文件中用 `@try`、`@catch` 包一层，把异常转成返回值或 `NSError`，Swift 再调用这个包装函数。
 
 ## 逃逸闭包与执行时机
 
