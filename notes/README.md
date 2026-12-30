@@ -2,7 +2,7 @@
 
 [返回 Study](../README.md)
 
-按 10 个主题整理的 84 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
+按 10 个主题整理的 85 篇学习笔记，内容限于通用概念、工作机制和独立示例。每篇笔记开头有本文目录，可以直接跳到具体章节。
 
 ## 分类目录
 
@@ -13,7 +13,7 @@
 | [Android 应用开发](android/README.md) | 14 |
 | [跨平台与宿主通信](#跨平台与宿主通信) | 3 |
 | [软件设计与工程工具](#软件设计与工程工具) | 7 |
-| [网络与存储](#网络与存储) | 15 |
+| [网络与存储](#网络与存储) | 16 |
 | [实验与统计](#实验与统计) | 1 |
 | [AI 辅助开发](#ai-辅助开发) | 2 |
 | [数据结构](data-structures/README.md) | 2 |
@@ -55,7 +55,7 @@
 | [SwiftUI 声明式界面与布局](<ios/SwiftUI 声明式界面与布局.md>) | 命令式与声明式、@State 与界面刷新、UIKit 与 SwiftUI 对比、VStack／HStack／ZStack 与修饰符、建议尺寸与实际尺寸的布局过程、常见布局写法 |
 | [UICollectionView 与布局](<ios/UICollectionView 与布局.md>) | UICollectionView 的分工与复用、分区与 IndexPath、数据源与代理回调；FlowLayout 的按行排列与滚动方向、行间距与项目间距、分区边距、布局代理回调；CompositionalLayout 的 item、group 与 section 组合 |
 | [响应式编程与事件通知](<ios/响应式编程与事件通知.md>) | NotificationCenter；OpenCombine 的 Subject、@Published、CurrentValueSubject、receive(on:)、removeDuplicates；CombineX 的订阅关系；RxSwift 的 Observable、debounce、distinctUntilChanged、observe(on:)、flatMapLatest 与 flatMap |
-| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用、看门狗的组成与两种形式、带超时的等待与超时后的工作状态；OperationQueue 的依赖、取消与异步任务限流 |
+| [iOS 线程、GCD 与同步](<ios/iOS 线程、GCD 与同步.md>) | 进程与线程、逻辑 CPU 与线程状态、线程接口与任务调度接口；数据竞争、i++ 与线程安全方式、CAS 与 ABA、锁的分类与等待方式、NSCondition 的等待与唤醒、优先级反转；GCD 的 sync 与 async、barrier 单写多读、死锁；DispatchGroup 的配对规则与 DispatchSemaphore 的负计数、阻塞线程的占用、看门狗的组成与两种形式、带超时的等待与超时后的工作状态；OperationQueue 的依赖、取消与异步任务限流 |
 | [RunLoop、Timer 与 CADisplayLink](<ios/RunLoop、Timer 与 CADisplayLink.md>) | RunLoop 与运行模式、线程阻塞在 mach_msg 上的休眠与唤醒、Source0 与 Source1、一轮循环的执行顺序、主线程 RunLoop 的事件来源、Timer 的调度与重复触发、倒计时与单调时钟、CADisplayLink 的回调时机与动画进度、Timer 与 CADisplayLink 的停止与引用、弱引用代理 |
 | [Core Animation 渲染与性能分析工具](<ios/Core Animation 渲染与性能分析工具.md>) | 图层动画与渲染管线、anchorPoint 与 position、UIViewPropertyAnimator、图层重用、圆角裁剪与离屏渲染、画家算法与抗锯齿导致的先合成再加工、mask 的 alpha 图、shouldRasterize、卡顿监测（回调 FPS、帧时间与 RunLoop 状态）、Time Profiler、Animation Hitches 与 MetricKit |
 | [iOS 图片加载、解码与内存](<ios/iOS 图片加载、解码与内存.md>) | 共享加载服务、压缩数据与像素内存、降采样与 ImageIO、提前解码、缓存与释放、长列表图片任务调度、过期回调校验；Kingfisher 与 SDWebImage |
@@ -92,9 +92,10 @@
 | 文档 | 内容范围 |
 | --- | --- |
 | [网络请求与代理](<network-and-storage/网络请求与代理.md>) | 连接与超时、幂等重试、TCP、代理、HTTPS 抓包、TLS 记录的认证标签与证书信任；HTTP 方法与文件上传、请求正文格式、gzip；URLSession、会话配置、重定向与 URLCache；Alamofire 的请求与响应模型 |
-| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务、网卡与 IP 地址的对应、IPv6 地址简写、回环地址与端口；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、内核协议栈与用户态协议栈、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
+| [本机网络路径：网卡、路由表、网关、系统代理与 VPN](<network-and-storage/本机网络路径.md>) | 物理网卡、虚拟网卡与网络服务、网卡与 IP 地址的对应、IPv6 地址简写、回环地址与端口；子网掩码、路由表与最长前缀匹配；默认网关、路由器与网关的区别；系统代理、例外列表、代理环境变量与代理客户端模式；系统代理模式与 TUN 模式的区别；TUN 模式的数据流、虚拟 DNS 地址、DNS 污染与 DNS 绕过虚拟网卡；出口审查的三种拦截方式与代理绕行；VPN 隧道封装、隧道路由与权限、内核协议栈与用户态协议栈、VPN 网关与全局隧道绕行；代理叠加 VPN 的路径、出口 IP 地区判定与延迟测量 |
 | [HTTP/1.1、HTTP/2 与流式响应：chunked、SSE 与 WebSocket](<network-and-storage/HTTP1.1、HTTP2 与流式响应.md>) | HTTP/1.1 的文本格式、请求解析步骤与单请求连接、HTTP/2 的二进制帧、stream、多路复用与头部压缩；Content-Length、分块传输编码、DATA 帧与 END_STREAM；SSE 的消息格式与消息边界、WebSocket 握手与双向通信；大模型回复的流式输出 |
 | [长连接：建立、心跳保活、断开检测与重连](<network-and-storage/长连接.md>) | 长连接的建立与鉴权；心跳与 NAT 映射、探活与心跳间隔；关闭的发起方、服务端空闲超时、正常关闭顺序与 HTTP 连接复用；异常断开、RST 与写入超时；NWPathMonitor 等网络状态判断；指数退避与抖动、网络切换重连、消息序号补齐；WebSocket 心跳与重连示例 |
+| [TCP 连接建立与数据传输：序列号、滑动窗口与校验和](<network-and-storage/TCP 连接建立与数据传输.md>) | 三次握手与双向序列号、TCP 分段与 IPv6 包边界、发送窗口与接收缓冲区、隧道内多连接分发、伪首部与校验和的进位回卷 |
 | [TCP 连接关闭：四次挥手、TIME_WAIT 与 2MSL](<network-and-storage/TCP 连接关闭.md>) | 四次挥手的过程、状态与半关闭；MSL 与 2MSL、TIME_WAIT 重传最后一个 ACK 与让旧报文过期；连接控制块、各关闭状态的等待事件与持续时间、TIME_WAIT 堆积与端口耗尽、CLOSE_WAIT 堆积 |
 | [消息分帧与序列化格式：分隔符、长度前缀、文本与二进制](<network-and-storage/消息分帧与序列化格式.md>) | TCP 字节流与应用层协议；分隔符分帧与长度前缀分帧、大端序与长度校验；接收方确定数据格式的方式；文本格式与二进制格式的字节表示、Plist 的 XML 与二进制表示、固定开销与按字节增长的开销、Base64 与字段名重复、基于共享结构定义的二进制序列化、接口描述文件与类型标注、Protocol Buffers 字段编号及取舍 |
 | [字符编码：ASCII、Unicode、UTF-8 与 URL 编码](<network-and-storage/字符编码.md>) | 字节与字符编码；ASCII 单字节编码；Unicode 码点与有效位数；UTF-8 字节格式、解码与编码步骤、字符边界与 ASCII 兼容；URL 百分号编码的两层解码；HTTP/1.1 头部的 ASCII 字符与按字节解析 |
